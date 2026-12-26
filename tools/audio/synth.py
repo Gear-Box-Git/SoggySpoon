@@ -159,3 +159,6 @@ def loop_fx(x, wet=.15, eq=(), secs=.55):
     for c, db, w in eq: g *= 10 ** (db / 20 * np.exp(-.5 * (np.log2(np.maximum(f, 1) / c) / w) ** 2))
     g *= (f / 45) ** 2 / (1 + (f / 45) ** 2) / np.sqrt(1 + (f / 13500) ** 8)
     return fft.irfft(X * g * (1 + wet * fft.rfft(room(secs), L)), L)
+
+
+def echo(y, secs): return signal.fftconvolve(y, room(secs))[:len(y)]

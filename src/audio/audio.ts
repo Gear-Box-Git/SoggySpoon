@@ -41,6 +41,16 @@ export class Sound {
     if (!p) { p = fetch(`assets/audio/${name}.ogg`).then((r) => r.arrayBuffer()).then((b) => this.ctx!.decodeAudioData(b)).catch(() => null); this.bytes.set(name, p); }
     return p;
   }
+  private stem(tune: string, stem: string, secs: number): Promise<AudioBuffer | null> {
+    const k = `music/${tune}-${stem}`; let p = this.bytes.get(k);
+    if (!p) { p = this.get(k).then((b) => { if (b) Sound.join(b, secs); return b; }); this.bytes.set(k, p); }
+    return p;
+  }
+  /** Compression leaves the two ends of a loop slightly different. Fade the last moment into what comes just before the start, so they meet exactly. */
+  static join(b: AudioBuffer, secs: number): void {
+    const d = b.getChannelData(0), sr = b.sampleRate, a = Math.round(PAD * sr), z = Math.round((PAD + secs) * sr), n = Math.round(0.02 * sr);
+    for (let i = 0; i < n; i++) { const w = (i + 1) / n; d[z - n + i] = d[z - n + i] * (1 - w) + d[a - n + i] * w; }
+  }
   fx(n: Sfx, rate = 1, vol = 1): void {
     const b = this.sfx.get(n);
     if (!b || !this.ctx || !this.soundOn || this.ctx.state !== 'running') return;
@@ -59,13 +69,14 @@ export class Sound {
     if (!this.ctx || !this.musicOn || !(tune in TUNE)) return;
     // Only the tune in use stays in memory.
     for (const k of [...this.bytes.keys()]) if (k.startsWith('music/') && !k.startsWith(`music/${tune}-`)) this.bytes.delete(k);
-    void Promise.all(STEMS.map((s) => this.get(`music/${tune}-${s}`))).then((bufs) => {
+    const secs = TUNE[tune as Tune].secs;
+    void Promise.all(STEMS.map((s) => this.stem(tune, s, secs))).then((bufs) => {
       if (job !== this.job || !this.ctx) return;
       const x = this.ctx, t = (this.t0 = x.currentTime + 0.08);
       this.nodes = bufs.map((b, i) => {
         const src = x.createBufferSource(), g = x.createGain(), p = x.createStereoPanner();
         // Files carry a little spare sound at both ends, so the loop points sit well inside.
-        if (b) { src.buffer = b; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + TUNE[tune as Tune].secs; }
+        if (b) { src.buffer = b; src.loop = true; src.loopStart = PAD; src.loopEnd = Math.round((PAD + secs) * b.sampleRate) / b.sampleRate; }
         g.gain.value = i < this.layers ? 1 : 0; p.pan.value = PLACE[i];
         src.connect(g).connect(p).connect(this.mg!); src.start(t, PAD);
         return { src, g };

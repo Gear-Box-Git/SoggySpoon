@@ -41,7 +41,8 @@ class Score:
                 assert abs(at - (bar + 1) * s.beats) < 1e-6, (name, part, bar, b, at)
                 bar += 1
         s.bars = bar; s.total = bar * s.beats
-        s.len = round(s.total * 60 / t['bpm'] * S.SR); s.secs = s.len / S.SR
+        s.len = round(s.total * 60 / t['bpm'] * 100) * (S.SR // 100)      # a whole number of samples at 44.1 kHz too, or the join clicks
+        s.secs = s.len / S.SR
 
     def at(s, beat):
         """Beats to seconds, with the swing leaning on every off beat."""

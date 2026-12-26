@@ -87,7 +87,7 @@ def leaves():    # a wet rustle
 def horn():      # a passing boat, two notes a fourth apart, from round the bend
     d = 1.25; t = T(d); y = np.zeros(len(t)); k = np.arange(1, 15)
     for f, a in ((174.6, 1), (233.1, .9), (175.4, .5)): y += a * partials(f, t, k ** -.55 * np.exp(-((k * f - 700) / 1100) ** 2))
-    y = np.tanh(y * .6) * edges(len(t), .07, .3); return y + .3 * np.convolve(y, S.room(.8), 'same')
+    y = np.tanh(y * .6) * edges(len(t), .07, .3); return y + .3 * S.echo(y, .8)
 @sound(-9)
 def slosh():     # the tub tips
     d = .85; e = edges(int(d * SR), .22, .5); return mix(d, (0, sweep(d, 14, 380, 900, .8) * e, 1), (.12, sweep(.6, 15, 1300, 700, .6) * edges(int(.6 * SR), .15, .4), .3), (.15, bubbles(.65, 16, 9, 260, 620), .35))
@@ -107,7 +107,7 @@ def rinse():     # the board tipped back in
     return mix(1.1, (0, sweep(1.0, 24, 1500, 480, .9) * edges(int(1.0 * SR), .05, .75), .8), *[(.1 + i * .085, bubble(f, .12, 1.3), .9 - i * .08) for i, f in enumerate((360, 430, 310, 480, 390, 540))], (.4, bubbles(.6, 25, 9, 500, 1000), .3))
 @sound(-6)
 def back():      # time runs backwards for a moment
-    d = .62; t = T(d); w = sweep(d, 26, 420, 2100, .5) * (t / d) ** 2 * edges(len(t), .01, .03)
+    d = .62; t = T(d); w = sweep(d, 26, 420, 2100, .5) * (.12 + .88 * (t / d) ** 1.5) * edges(len(t), .01, .03)
     return mix(1.0, (0, w, .7), (.3, S.whistle(79, .12, 1, R(1)), .35), (.43, S.whistle(74, .12, 1, R(2)), .35), (.56, S.whistle(72, .25, 1, R(3)), .4), (.58, wood(520, .12, .4), .4))
 @sound(-5)
 def button():    # a coat button dropped in the tin
@@ -129,7 +129,7 @@ def win():       # the whole band, one flourish
     for b, d, ch, lo in ((0, 1, (60, 64, 67), 36), (3, 1.4, (60, 65, 69), 41), (5, 1.6, (59, 62, 65), 43), (7, 4.2, (60, 64, 67), 36)):
         p += [(b * q, S.accordion(m, d * q, 1, r), .34) for m in ch] + [(b * q, S.bass(lo, d * q, 1, r), .75)] + [(b * q + .011 * j, S.uke(m + 12, .6, 1, r), .4) for j, m in enumerate(ch)]
     p += [(b * q, S.spoon(i % 2, 1, r), .4) for i, b in enumerate((0, 1, 2, 3, 4, 4.5, 5, 6, 6.33, 6.66, 7))] + [(9 * q, S.spoon(2, 1, r), .4), (10 * q, S.bass(36, .3, 1, r), .7), (10 * q, S.spoon(0, 1, r), .5)]
-    y = mix(3.0, *p); return y + .16 * np.convolve(y, S.room(.7))[:len(y)]
+    y = mix(3.0, *p); return y + .16 * S.echo(y, .7)
 @sound(-5)
 def bell():      # the brass bell at the hatch
     return mix(1.3, (0, modes(1.3, [(1568, .8, .33), (1575, .5, .3), (3136, .5, .2), (4704, .3, .1), (784, .35, .4), (6500, .15, .05)], .4, 33), 1), (.13, modes(1.1, [(1568, .5, .3), (3136, .3, .16), (4704, .2, .08)], .3, 34), .6))
