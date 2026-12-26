@@ -11,7 +11,11 @@ import { lessonFor, type Lesson } from './lessons.ts';
 export interface PlaySpec {
   key: string; level: Level; title: string; sub: string; look: PlayLook; tune: string; refits: Refits; saved?: Saved;
   /** Seconds on the clock, for Rush mode only. */
-  clock?: number; serveBonus?: number;
+  clock?: number;
+  /** Not one of the 120: it has its own saved place, and dishes served here don't go in the cookbook. */
+  visiting?: boolean;
+  /** Teach the lesson that belongs to this main level. */
+  lesson?: string;
   onWin: (g: Game, s: PlayScreen) => void;
   onQuit: () => void;
 }
@@ -24,7 +28,7 @@ export class PlayScreen {
   private toastT = 0; private toast = ''; private acc = 0; private paused = false; private ended = false;
   private lesson: Lesson | null; private stepN = 0; private lessonT = 0;
   private saveT = 0; private cardLock = [0, 0, 0];
-  timeLeft = 0; private overlay: HTMLElement | null = null; private lastTick = 0;
+  timeLeft = 0; /** The player let the clock run out and is finishing for the fun of it. */ untimed = false; private ready = 0; private count?: HTMLElement; private overlay: HTMLElement | null = null; private lastTick = 0;
   private drag: { id: number; mode: 'tap' | 'tilt' | 'brush' | 'light'; sx: number; sy: number; x: number; y: number; wx: number; wz: number; tx: number; tz: number; moved: boolean; rim: boolean; t: number } | null = null;
 
   private app: App; private spec: PlaySpec;
@@ -35,8 +39,8 @@ export class PlayScreen {
     this.view = new PlayScene(this.g, spec.look, app.env(spec.look.stop));
     this.view.calm = app.save.settings.calm;
     this.view.landed = () => app.snd.fx('board', 0.92 + Math.random() * 0.16, 0.7);
-    this.lesson = spec.saved ? null : lessonFor(spec.key, app.save.seen);
-    this.timeLeft = spec.clock ?? 0;
+    this.lesson = spec.saved ? null : spec.clock ? null : lessonFor(spec.lesson ?? spec.key, app.save.seen);
+    this.timeLeft = spec.clock ?? 0; if (spec.clock) { this.ready = 3; this.count = h('div', { class: 'count fancy', 'aria-live': 'assertive' }); }
     const r = spec.level.rules, L = (id: string, name: string, on: () => void) => { const b = button([svg(id), h('b', {}, name), h('small')], 'help', on); this.help[id] = b; return b; };
     void r;
     for (let i = 0; i < 3; i++) this.cards.push(h('div', { class: 'card' }));
@@ -50,7 +54,7 @@ export class PlayScreen {
       h('div', { class: 'foot' }, this.msg, h('div', { class: 'helps' },
         L('plug', 'Plug', () => this.helper('plug')), L('ladle', 'Ladle', () => this.helper('ladle')),
         L('saucer', 'Saucer', () => this.helper('saucer')), L('rinse', 'Rinse', () => this.helper('rinse')))),
-      this.paw);
+      this.paw, this.count);
     this.el.addEventListener('pointerdown', (e) => this.down(e)); this.el.addEventListener('pointermove', (e) => this.move(e));
     this.el.addEventListener('pointerup', (e) => this.up(e)); this.el.addEventListener('pointercancel', () => { this.drag = null; });
     for (let s = 0; s < 3; s++) this.card(s);
@@ -70,7 +74,7 @@ export class PlayScreen {
   // ---- fingers ----------------------------------------------------------------
   private nd(e: PointerEvent): [number, number] { return [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]; }
   private down(e: PointerEvent): void {
-    if ((e.target as HTMLElement).closest('button,.panel') || this.paused || this.g.full || this.g.won || this.drag) return;
+    if ((e.target as HTMLElement).closest('button,.panel') || this.paused || this.ready > 0 || this.g.full || this.g.won || this.drag) return;
     const [nx, ny] = this.nd(e), p = this.view.waterPoint(nx, ny, Math.max(this.g.tub.water, 0.4)), d = Math.hypot(p.x, p.z);
     if (d > 4.6) return;
     const rim = d > 2.95, r = this.g.level.rules;
@@ -106,7 +110,7 @@ export class PlayScreen {
     this.g.tapRay(o, d);
   }
   helper(id: string): void {
-    const g = this.g; if (this.paused || g.won) return;
+    const g = this.g; if (this.paused || this.ready > 0 || g.won) return;
     if (id === 'plug' && !g.usePlug()) this.say(g.plugUsed ? 'The plug has been pulled already.' : '');
     if (id === 'ladle' && !g.useLadle()) this.say(g.ladleWait ? `The ladle is ready after ${g.ladleWait} more ${g.ladleWait === 1 ? 'order' : 'orders'}.` : 'Nothing to fetch just now.');
     if (id === 'saucer' && !g.useSaucer()) this.say('The saucer is already out.');
@@ -130,8 +134,7 @@ export class PlayScreen {
         this.cardLock[e.seat] = 1.75; const c = this.cards[e.seat]; c.classList.add('done'); this.fill(c, e.who, e.order, e.order.items.map(() => true));
         setTimeout(() => { snd.fx('cook', 1, 0.8); }, 380); setTimeout(() => { snd.fx('served', [1, 1.06, 1.12, 1.19][e.served % 4]); view.heart(e.seat); app.buzz(18); }, 1450);
         const d = e.order.dish;
-        if (d !== undefined && !app.save.dishes.includes(d)) { app.save.dishes.push(d); this.newDishes.push(d); setTimeout(() => { snd.fx('recipe'); this.say(`New recipe: ${RECIPES[d].name}`, 3.2); }, 1500); }
-        if (this.spec.clock && this.spec.serveBonus) this.timeLeft += this.spec.serveBonus;
+        if (d !== undefined && !this.spec.visiting && !app.save.dishes.includes(d)) { app.save.dishes.push(d); this.newDishes.push(d); setTimeout(() => { snd.fx('recipe'); this.say(`New recipe: ${RECIPES[d].name}`, 3.2); }, 1500); }
         snd.band(this.layers()); this.did('serve'); break;
       }
       case 'arrive': view.guestIn(e.seat, e.who, false, 1.75); if (e.swapped) this.say(`${REGULARS[e.who]} nips to the front of the queue.`, 3); break;
@@ -171,7 +174,7 @@ export class PlayScreen {
     this.msg.classList.toggle('on', !!t); this.msg.classList.toggle('teach', !!this.lesson && this.toastT <= 0);
   }
   private fill(c: HTMLElement, who: number, o: Order, ticks: boolean[]): void {
-    const turn = o.seq ? ticks.indexOf(false) : -1, dish = o.dish !== undefined && !this.app.save.dishes.includes(o.dish);
+    const turn = o.seq ? ticks.indexOf(false) : -1, dish = o.dish !== undefined && !this.spec.visiting && !this.app.save.dishes.includes(o.dish);
     c.replaceChildren(
       h('div', { class: 'who' }, pic('face' + who), h('span', {}, REGULARS[who])),
       h('div', { class: 'wants' }, ...o.items.map((i, k) => h('div', { class: 'want' + (ticks[k] ? ' got' : '') + (k === turn ? ' turn' : '') + (o.seq && !ticks[k] && k !== turn ? ' later' : '') }, pic(i, ING[i].name), o.seq && !ticks[k] ? h('em', {}, String(k + 1)) : null, ticks[k] ? svg('tick', 'tk') : null))),
@@ -229,7 +232,7 @@ export class PlayScreen {
 
   // ---- panels ------------------------------------------------------------------------
   close(): void { this.overlay?.remove(); this.overlay = null; this.paused = false; this.app.snd.duck(false); }
-  show(...kids: (Node | string)[]): HTMLElement { this.close(); const p = h('div', { class: 'panel' }, ...kids); this.overlay = h('div', { class: 'veil' }, p); this.el.append(this.overlay); return p; }
+  show(...kids: (Node | string)[]): HTMLElement { this.close(); const p = h('div', { class: 'panel' }, ...kids); this.overlay = h('div', { class: 'veil' + (this.spec.clock && !this.g.won ? ' blind' : '') }, p); this.el.append(this.overlay); return p; }
   private showFull(): void {
     if (!this.g.full || this.overlay) return;
     this.app.snd.fx('full'); const g = this.g;
@@ -245,32 +248,48 @@ export class PlayScreen {
     const p = this.show(h('h2', {}, 'Tea break'), h('p', {}, `${this.spec.title}, ${this.spec.sub}`),
       button([svg('play'), 'Carry on'], 'big', () => this.close()),
       button('Step back one order', 'big yel', () => { this.close(); this.g.goBack(); this.pump(); }),
-      button('Start this tub again', 'big pale', () => { this.app.save.current = undefined; this.app.restart(); }),
+      button('Start this tub again', 'big pale', () => { this.forget(); this.app.restart(); }),
       this.app.toggles(), button([svg('back'), 'Leave'], 'big pale', () => this.quit()));
     if (!this.g.canGoBack) (p.children[3] as HTMLElement).remove();
     this.paused = true; this.app.snd.duck(true);
   }
   quit(): void { this.keep(); this.close(); this.spec.onQuit(); }
   hold(): void { this.paused = true; }
-  back(): void { if (this.overlay && !this.g.full && !this.g.won) this.close(); else if (this.g.full && this.overlay) this.quit(); else this.pause(); }
+  back(): void { if (this.timeUp && !this.untimed) { this.close(); this.spec.onQuit(); } else if (this.overlay && !this.g.full && !this.g.won) this.close(); else if (this.g.full && this.overlay) this.quit(); else this.pause(); }
+  private forget(): void { if (this.spec.visiting) delete this.app.save.half[this.spec.key]; else this.app.save.current = undefined; }
   /** Save the tub as it stands. */
   keep(): void {
     if (this.g.won || this.spec.clock) return;
-    if (this.g.served || this.g.board.some((b) => b >= 0)) this.app.save.current = { key: this.spec.key, saved: this.g.save() };
+    if (this.g.served || this.g.board.some((b) => b >= 0)) {
+      if (this.spec.visiting) { const H = this.app.save.half; delete H[this.spec.key]; H[this.spec.key] = this.g.save(); for (const k of Object.keys(H).slice(0, -4)) delete H[k]; }
+      else this.app.save.current = { key: this.spec.key, saved: this.g.save() };
+    }
     this.app.keep();
   }
 
+  /** Rush: three, two, one while the food pours in, then the clock. It stops for pauses and for a full board. */
+  private tick(dt: number): void {
+    if (this.ready > 0) {
+      const n = Math.ceil(this.ready); if (this.count!.textContent !== String(n)) { this.count!.textContent = String(n); this.app.snd.fx('tick'); }
+      if ((this.ready -= dt) <= 0) { this.count!.textContent = 'Go!'; this.count!.classList.add('go'); this.app.snd.fx('bell'); }
+      return;
+    }
+    if (this.ended || this.g.full) return;
+    this.timeLeft -= dt; const s = Math.ceil(this.timeLeft); if (s <= 5 && s !== this.lastTick && s > 0) { this.lastTick = s; this.app.snd.fx('tick'); }
+    if (this.timeLeft > 0) return;
+    this.timeLeft = 0; this.drag = null; this.app.snd.fx('full');
+    this.show(h('h2', {}, 'Time’s up'), h('p', {}, `${this.g.served} of ${this.g.total} orders served. Try again as often as you like.`), button('Try again', 'big', () => this.app.restart()), button('Finish it without the clock', 'big yel', () => { this.untimed = true; this.close(); this.clockEl!.classList.add('off'); }), button('Leave', 'big pale', () => { this.close(); this.spec.onQuit(); }));
+    this.timeUp = true; this.paused = true;
+  }
+  private timeUp = false;
   update(dt: number): void {
     if (!this.paused) {
       this.acc += Math.min(dt, 0.1); let n = 0;
       while (this.acc >= 1 / 60 && n++ < 5) { this.g.step(); this.acc -= 1 / 60; }
       if (n >= 5) this.acc = 0;
-      if (this.spec.clock && !this.ended && !this.g.full && this.g.elapsed > 1.5) {
-        this.timeLeft -= dt; const s = Math.ceil(this.timeLeft); if (s <= 5 && s !== this.lastTick && s > 0) { this.lastTick = s; this.app.snd.fx('tick'); }
-        if (this.timeLeft <= 0) { this.ended = true; this.paused = true; this.app.snd.fx('full'); this.show(h('h2', {}, 'Time’s up'), h('p', {}, `${this.g.served} of ${this.g.total} orders served. Try again as often as you like.`), button('Try again', 'big', () => this.app.restart()), button('Leave', 'big pale', () => { this.close(); this.spec.onQuit(); })); this.paused = true; }
-      }
+      if (this.spec.clock && !this.untimed) this.tick(dt);
     }
-    if (this.clockEl) { const s = Math.max(0, Math.ceil(this.timeLeft)); this.clockEl.lastChild!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; this.clockEl.classList.toggle('low', s <= 10); }
+    if (this.clockEl) { const s = Math.max(0, Math.ceil(this.timeLeft)); this.clockEl.lastChild!.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; this.clockEl.classList.toggle('low', s <= 10 && !this.untimed); }
     this.pump();
     for (let s = 0; s < 3; s++) if (this.cardLock[s] > 0 && (this.cardLock[s] -= dt) <= 0) { this.card(s); this.cards[s].classList.add('fresh'); setTimeout(() => this.cards[s].classList.remove('fresh'), 400); }
     if (this.toastT > 0 && (this.toastT -= dt) <= 0) this.words();
