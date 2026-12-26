@@ -50,8 +50,8 @@ export class PlayScreen {
         h('div', { class: 'pill title' }, h('span', { class: 'fancy' }, spec.title), h('span', {}, spec.sub)),
         this.clockEl, h('div', { class: 'pill left' }, this.leftEl, h('span', {}, ' left')),
         button(svg('pause'), 'round', () => this.pause(), 'Pause')),
-      h('div', { class: 'cards' }, ...this.cards), this.nextEl, this.mid,
-      h('div', { class: 'foot' }, this.msg, h('div', { class: 'helps' },
+      h('div', { class: 'cards' }, ...this.cards), this.mid,
+      h('div', { class: 'foot' }, this.msg, this.nextEl, h('div', { class: 'helps' },
         L('plug', 'Plug', () => this.helper('plug')), L('ladle', 'Ladle', () => this.helper('ladle')),
         L('saucer', 'Saucer', () => this.helper('saucer')), L('rinse', 'Rinse', () => this.helper('rinse')))),
       this.paw, this.count);
@@ -79,8 +79,9 @@ export class PlayScreen {
     if (d > 4.6) return;
     const rim = d > 2.95, r = this.g.level.rules;
     this.drag = { id: e.pointerId, mode: 'tap', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, wx: p.x, wz: p.z, tx: this.g.tub.tiltX, tz: this.g.tub.tiltZ, moved: false, rim, t: performance.now() };
-    if (!rim && r.dark && Math.hypot(p.x - this.g.light.x, p.z - this.g.light.z) > this.g.lightR * 0.8) { this.g.moveLight(p.x, p.z); this.drag.mode = 'light'; }
+    if (!rim && r.dark && Math.hypot(p.x - this.g.light.x, p.z - this.g.light.z) > this.g.lightR * 0.8 && !this.onLit(nx, ny)) { this.g.moveLight(p.x, p.z); this.drag.mode = 'light'; }
   }
+  private onLit(nx: number, ny: number): boolean { const { o, d } = this.view.rayAt(nx, ny); return this.g.litAt(o, d); }
   private move(e: PointerEvent): void {
     const D = this.drag; if (!D || D.id !== e.pointerId) return;
     const far = Math.hypot(e.clientX - D.sx, e.clientY - D.sy);
