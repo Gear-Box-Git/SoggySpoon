@@ -7,7 +7,7 @@ import type { Level } from './levels.ts';
 import { Rng } from './rng.ts';
 
 export interface BotResult { won: boolean; picks: number; junk: number; tilts: number; fulls: number; backs: number; seconds: number; stuckAt?: number; }
-export interface BotOptions { refits?: Refits; helpers?: boolean; /** Chance of grabbing something for any order, not the best one. */ scatter?: number; seed?: number; }
+export interface BotOptions { refits?: Refits; helpers?: boolean; /** Chance that a pick is hasty rather than planned. */ scatter?: number; seed?: number; }
 
 export function play(level: Level, opt: BotOptions = {}): BotResult {
   const g = new Game(level, opt.refits ?? {});
@@ -30,8 +30,13 @@ export function play(level: Level, opt: BotOptions = {}): BotResult {
     // Orders that can still be finished with the spaces left, nearest to done first.
     const seats = g.seats.filter((s) => s).map((s) => ({ o: s!.order, m: g.missing(s!.order).length })).sort((a, b) => a.m - b.m);
     let goals = seats.filter((s) => s.m <= g.free);
-    if (scatter && r.next() < scatter) goals = r.shuffle(seats);
-    else if (!goals.length) goals = seats;
+    if (scatter && r.next() < scatter) {
+      // A hasty player: grabs anything anybody wants, and now and then something nobody does.
+      const slip = r.next() < 0.07, c: number[] = [];
+      for (let i = 0; i < g.tub.n; i++) if (g.tub.inTub[i] && (slip || seats.some((s) => g.wants(s.o).includes(g.tub.types[i]))) && g.heldBy(g.tub.types[i]) < 0 && g.reachable(i)) c.push(i);
+      if (c.length) { g.pick(r.pick(c)); res.picks++; run(30); continue; }
+    }
+    if (!goals.length) goals = seats;
     let got = -1;
     outer: for (const s of goals) for (const t of g.wants(s.o)) for (let i = 0; i < g.tub.n; i++) {
       if (g.tub.types[i] !== t || !g.tub.inTub[i]) continue;

@@ -1,6 +1,7 @@
 import { INGREDIENTS, ING, type IngredientId } from './ingredients.ts';
 import { RECIPES } from './recipes.ts';
 import { Rng } from './rng.ts';
+import SEEDS from './seeds.json' with { type: 'json' };
 
 export type Mood = 'Calm' | 'Busy' | 'Soggy';
 export interface Order { items: IngredientId[]; dish?: number; seq?: boolean; }
@@ -149,4 +150,12 @@ export function mainSpec(n: number, seed: number): Spec {
   }
   const dishes = RECIPES.filter((r) => r.stop < stop || (r.stop === stop && r.from <= k)).map((r) => r.id);
   return { id: String(n), seed, count, kinds, mood, rules, pool, must, dish: DISH_AT(stop, k), dishes, sinkShare, twos: mood === 'Calm' ? 0.5 : mood === 'Busy' ? 0.35 : 0.2 };
+}
+
+const made = new Map<number, Level>();
+/** One of the 120 main levels. */
+export function mainLevel(n: number): Level {
+  let l = made.get(n);
+  if (!l) { l = generate(mainSpec(n, SEEDS[n - 1])); made.set(n, l); }
+  return l;
 }
