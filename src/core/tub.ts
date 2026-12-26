@@ -275,6 +275,8 @@ export class Tub {
     const k = Math.exp(-2.6 * dt);
     for (const l of L) {
       if (l.gone && l.r > 0) l.r = Math.max(0, l.r - dt * 0.6);
+      // Leaves brushed to the rim drift slowly back over the food, so there is always some sweeping to do.
+      const out = Math.hypot(l.x, l.z); if (out > 1.3 && !l.gone) { const p = Math.min(1, out - 1.3) * 0.6 * dt; l.vx -= (l.x / out) * p; l.vz -= (l.z / out) * p; }
       l.x += l.vx * dt; l.z += l.vz * dt; l.vx *= k; l.vz *= k;
       l.a += (l.vx - l.vz) * dt * 0.8;
       const d = Math.hypot(l.x, l.z), m = 2.78;
