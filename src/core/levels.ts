@@ -51,6 +51,8 @@ export interface Spec {
   /** Share of orders that ask for two things rather than three. */
   twos?: number;
   sinkShare?: number;
+  /** 0 to 1: how strongly the first customers ask for food that lies under the rest. */
+  deep?: number;
 }
 
 /** Build a level from its spec. The food in the tub is exactly the food in the orders, so nothing can be left over. */
@@ -101,6 +103,12 @@ export function generate(s: Spec): Level {
   for (const o of orders) if (o.dish === undefined) { const d = s.dishes.find((x) => key(RECIPES[x].items) === key(o.items)); if (d !== undefined) o.dish = d; }
   const first = s.dish !== undefined ? orders.shift()! : null;
   r.shuffle(orders);
+  if (s.deep) {
+    // Sunken food is wanted while the tub is still full, so the player has to look for it.
+    const sunk = (o: Order) => o.items.filter((i) => !ING[i].floats).length / o.items.length;
+    const place = new Map(orders.map((o, i) => [o, i / orders.length - sunk(o) * s.deep! * 1.5]));
+    orders.sort((a, b) => place.get(a)! - place.get(b)!);
+  }
   if (first) orders.splice(Math.min(orders.length, 1 + r.int(3)), 0, first);
   // Two customers at the hatch never ask for exactly the same thing if it can be helped.
   for (let i = 1; i < orders.length; i++) {
@@ -108,7 +116,7 @@ export function generate(s: Spec): Level {
     if (near(orders[i], i)) for (let j = i + 1; j < orders.length; j++) if (!near(orders[j], i)) { [orders[i], orders[j]] = [orders[j], orders[i]]; break; }
   }
   if (s.rules.seq) {
-    const share = s.mood === 'Calm' ? 0.34 : s.mood === 'Busy' ? 0.5 : 0.7;
+    const share = s.mood === 'Calm' ? 0.4 : s.mood === 'Busy' ? 0.75 : 0.95;
     for (const o of orders) if (new Set(o.items).size > 1 && r.next() < share) o.seq = true;
     if (!orders.slice(0, 3).some((o) => o.seq)) { const o = orders.find((x) => new Set(x.items).size > 1); if (o) o.seq = true; }
   }
@@ -125,7 +133,7 @@ export function mainSpec(n: number, seed: number): Spec {
   let pool = ingredientsFor(stop, k);
   let count = Math.round(27 + k * 0.6 + stop * 1.9 + lift * 5);
   let kinds = Math.min(pool.length, Math.round(5 + k * 0.13 + stop * 0.35 + lift * 1.1));
-  let sinkShare = 0.5;
+  let sinkShare = 0.5, deep = 0;
   const must: IngredientId[] = [];
   if (stop > 0) INGREDIENTS.filter((g) => g.stop === stop).forEach((g, i) => { if (NEW_AT[i] === k) must.push(g.id); });
   else if (n <= 5) {
@@ -134,23 +142,28 @@ export function mainSpec(n: number, seed: number): Spec {
       ['egg', 'mushroom', 'beetroot', 'lemon', 'potato'], ['peas', 'tomato', 'potato', 'beetroot', 'egg', 'apple']] as IngredientId[][])[n - 1];
     kinds = pool.length;
   }
+  // More kinds means fewer of each, so what a customer wants is less often in plain sight.
+  if (n > 5 && lift && stop !== 2 && stop !== 5) { deep = lift * 0.6; count += lift * 3; sinkShare = 0.4; kinds = Math.min(pool.length, kinds + (stop > 2 ? lift + 2 : stop ? lift : 0)); }
   count = Math.min(60, Math.max(25, count));
   const rules: Rules = {};
   const inStop = stop;
-  if (inStop === 1) rules.leaves = Math.round(12 + k * 0.35 + lift * 4);
+  if (inStop === 1) rules.leaves = Math.round(18 + k * 0.4 + lift * 7);
   if (inStop === 2) rules.dark = true;
   if (inStop === 3) rules.seq = true;
   if (inStop === 4) rules.rock = 0.55 + k * 0.012 + lift * 0.12;
   if (inStop === 5) { rules.ice = k > 12 && lift > 0 ? 2 : 1; if (k > 6 && lift > 0) rules.refreeze = true; }
-  // Later on, soggy levels borrow one earlier trick.
+  // Later on, harder levels borrow an earlier trick, so the last level of a stop asks for everything learned so far.
   if (mood === 'Soggy') {
     if (inStop === 2) rules.leaves = 8;
-    if (inStop === 3 && k > 9) rules.leaves = 12;
-    if (inStop === 4) { if (k === 14) rules.leaves = 12; else if (k > 14) rules.seq = true; }
+    if (inStop === 3) rules.leaves = 26;
+    if (inStop === 4) { if (k === 14) rules.leaves = 20; else rules.dark = true; if (k > 14) rules.seq = true; }
     if (inStop === 5 && k > 14) rules.seq = true;
+  } else if (mood === 'Busy' && k > 5) {
+    if (inStop === 3) rules.leaves = 18;
+    if (inStop === 4) { if (k % 4 === 3) rules.dark = true; else rules.leaves = 14; }
   }
   const dishes = RECIPES.filter((r) => r.stop < stop || (r.stop === stop && r.from <= k)).map((r) => r.id);
-  return { id: String(n), seed, count, kinds, mood, rules, pool, must, dish: DISH_AT(stop, k), dishes, sinkShare, twos: mood === 'Calm' ? 0.5 : mood === 'Busy' ? 0.35 : 0.2 };
+  return { id: String(n), seed, count, kinds, mood, rules, pool, must, dish: DISH_AT(stop, k), dishes, sinkShare, deep, twos: mood === 'Calm' ? 0.5 : mood === 'Busy' ? 0.35 : 0.2 };
 }
 
 const made = new Map<number, Level>();
