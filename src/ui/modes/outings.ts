@@ -61,7 +61,7 @@ export function playFestival(app: App, f: Festival, t: FestivalTub): void {
 
 export function playRush(app: App, t: RushTub): void {
   const level = rushLevel(t), total = rushTime(t, level), i = RUSH.findIndex((x) => x.key === t.key);
-  go(app, { key: t.key, level, title: 'Rush', sub: `Tub ${t.n}`, look: app.lookFor(t.stop), tune: TUNES[t.stop], clock: total, onQuit: () => app.home('rush'), onWin: (_g, s) => {
+  go(app, { key: t.key, level, title: 'Rush', sub: `Tub ${t.n}`, look: app.lookFor(t.stop), tune: 'rush', clock: total, onQuit: () => app.home('rush'), onWin: (_g, s) => {
     const S = app.save, next = RUSH[i + 1], on = next && rushOpen(next.stop, app.next) ? next : null; app.snd.fx('win');
     const foot = [on ? button([svg('play'), `${STOPS[on.stop].name} ${on.n}`], 'big pale', () => playRush(app, on)) : '', button('More Rush tubs', 'big pale', () => app.home('rush'))];
     if (s.untimed) { s.show(h('div', { class: 'cheer' }, pic('face5')), h('h2', {}, 'Everyone’s fed'), h('p', {}, 'The clock gave up, but you didn’t. Beat it next time for a medal.'), button('Try it again', 'big', () => playRush(app, t)), ...foot); return; }
@@ -90,7 +90,7 @@ export function outings(app: App, panel: Panel, tab: Tab = 'daily', keepMonth = 
   if (app.next <= OPENS_AFTER) { panel('out', 'Outings', h('div', { class: 'job' }, h('p', {}, `Daily tubs, festivals and Rush open after level ${OPENS_AFTER}. There’s no hurry, and nothing here ever closes.`))); return; }
   if (!keepMonth) month = '';
   const T = (id: Tab, icon: string, name: string) => { const b = button([svg(icon), name], 'tab' + (id === tab ? ' on' : ''), () => { app.snd.fx('tap'); outings(app, panel, id); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === tab)); return b; };
-  const half = Object.keys(s.half).reverse().find((k) => (tab === 'daily' ? k.startsWith('day ') : tab === 'fest' && !k.startsWith('day ')));
+  const half = Object.keys(s.half).reverse().find((k) => (tab === 'daily' ? k.startsWith('day ') : tab === 'fest' && FESTIVALS.some((f) => k.startsWith(f.id + ' '))));
   const b = panel('out', 'Outings', h('div', { class: 'tabs', role: 'tablist' }, T('daily', 'sun', 'Daily'), T('fest', 'flag', 'Festivals'), T('rush', 'clock', 'Rush')),
     half ? button([svg('wait'), h('span', {}, `Carry on with ${nameOf(half)}`)], 'big yel', () => { if (!resumeOuting(app, half)) { delete s.half[half]; outings(app, panel, tab); } }) : '',
     ...(tab === 'daily' ? daily(app, panel) : tab === 'fest' ? festivals(app) : rush(app)));

@@ -29,7 +29,7 @@ export const INGREDIENTS: readonly Ingredient[] = [
   I('lemon', 'lemon', 'lemons', true, 0, [[-0.13, 0, 0, 0.37], [0.13, 0, 0, 0.37]]),
   I('peas', 'pea pod', 'pea pods', true, 0, [[-0.42, 0, 0, 0.2], [0, 0, 0, 0.24], [0.42, 0, 0, 0.2]]),
   I('potato', 'potato', 'potatoes', false, 0, [[-0.15, 0, 0, 0.38], [0.15, 0, 0, 0.37]]),
-  I('carrot', 'carrot', 'carrots', false, 0, [[-0.46, 0, 0, 0.13], [-0.12, 0, 0, 0.21], [0.24, 0, 0, 0.26]]),
+  I('carrot', 'carrot', 'carrots', false, 0, [[-0.46, 0, 0, 0.13], [-0.12, 0, 0, 0.21], [0.24, 0, 0, 0.26], [0.68, 0.04, 0, 0.12]]),
   I('beetroot', 'beetroot', 'beetroots', false, 0, [[0, 0, 0, 0.42]]),
   I('egg', 'egg', 'eggs', false, 0, [[-0.05, 0, 0, 0.36], [0.1, 0, 0, 0.31]]),
   I('onion', 'onion', 'onions', true, 1, [[0, 0, 0, 0.44]], 'turnip'),

@@ -4,10 +4,14 @@ import { ING } from '../core/ingredients.ts';
 import { RECIPES } from '../core/recipes.ts';
 import { STOPS, type Level, type Order } from '../core/levels.ts';
 import { PlayScene, type PlayLook, type Rect } from '../render/play.ts';
+import { VOICES } from '../audio/audio.ts';
 import type { App } from './app.ts';
 import { button, h, pic, svg } from './dom.ts';
 import { lessonFor, type Lesson } from './lessons.ts';
 
+/** Every tip stays up at least this many seconds. */
+const READ = 2;
+const SOME = new Set<string>(['garlic', 'broccoli', 'sweetcorn']);
 export interface PlaySpec {
   key: string; level: Level; title: string; sub: string; look: PlayLook; tune: string; refits: Refits; saved?: Saved;
   /** Seconds on the clock, for Rush mode only. */
@@ -26,7 +30,7 @@ export class PlayScreen {
   private clockEl?: HTMLElement; private help: Record<string, HTMLButtonElement> = {}; private paw = h('div', { class: 'paw' }, svg('paw'));
   private nextEl = h('div', { class: 'next' }); private mid = h('div', { class: 'mid' });
   private toastT = 0; private toast = ''; private acc = 0; private paused = false; private ended = false;
-  private lesson: Lesson | null; private stepN = 0; private lessonT = 0;
+  private lesson: Lesson | null; private stepN = 0; private lessonT = 0; private stepDone = false;
   private saveT = 0; private cardLock = [0, 0, 0];
   timeLeft = 0; /** The player let the clock run out and is finishing for the fun of it. */ untimed = false; private ready = 0; private count?: HTMLElement; private overlay: HTMLElement | null = null; private lastTick = 0;
   private drag: { id: number; mode: 'tap' | 'tilt' | 'brush' | 'light'; sx: number; sy: number; x: number; y: number; wx: number; wz: number; tx: number; tz: number; moved: boolean; rim: boolean; t: number } | null = null;
@@ -133,7 +137,7 @@ export class PlayScreen {
       case 'serve': {
         view.serve(this.servedItems.shift() ?? [], e.seat, e.order.dish);
         this.cardLock[e.seat] = 1.75; const c = this.cards[e.seat]; c.classList.add('done'); this.fill(c, e.who, e.order, e.order.items.map(() => true));
-        setTimeout(() => { snd.fx('cook', 1, 0.8); }, 380); setTimeout(() => { snd.fx('served', [1, 1.06, 1.12, 1.19][e.served % 4]); view.heart(e.seat); app.buzz(18); }, 1450);
+        setTimeout(() => { snd.fx('cook', 1, 0.8); }, 380); setTimeout(() => { snd.fx('served', [1, 9 / 8, 4 / 3, 3 / 2][e.served % 4]); snd.fx(VOICES[e.who], 0.95 + Math.random() * 0.1, 0.8); view.heart(e.seat); app.buzz(18); }, 1450);
         const d = e.order.dish;
         if (d !== undefined && !this.spec.visiting && !app.save.dishes.includes(d)) { app.save.dishes.push(d); this.newDishes.push(d); setTimeout(() => { snd.fx('recipe'); this.say(`New recipe: ${RECIPES[d].name}`, 3.2); }, 1500); }
         snd.band(this.layers()); this.did('serve'); break;
@@ -170,7 +174,7 @@ export class PlayScreen {
   private words(): void {
     let t = this.toastT > 0 ? this.toast : '';
     if (!t && this.lesson) t = this.lesson.steps[this.stepN]?.text ?? '';
-    if (!t && !this.g.won) for (const s of this.g.seats) { if (!s) continue; const m = this.g.missing(s.order); if (m.length === 1) { const n = ING[m[0]].name; t = `${REGULARS[s.who]} needs one more ${n}`; if (!s.order.items.some((i, k) => i === m[0] && s.order.items.indexOf(i) !== k)) t = `${REGULARS[s.who]} just needs ${/^[aeio]/.test(n) ? 'an' : 'a'} ${n}`; break; } }
+    if (!t && !this.g.won) for (const s of this.g.seats) { if (!s) continue; const m = this.g.missing(s.order); if (m.length === 1) { const n = ING[m[0]].name; t = `${REGULARS[s.who]} needs one more ${n}`; if (!s.order.items.some((i, k) => i === m[0] && s.order.items.indexOf(i) !== k)) t = `${REGULARS[s.who]} just needs ${SOME.has(m[0]) ? 'some' : /^[aeio]/.test(n) ? 'an' : 'a'} ${n}`; break; } }
     if (this.msg.textContent !== t) this.msg.textContent = t;
     this.msg.classList.toggle('on', !!t); this.msg.classList.toggle('teach', !!this.lesson && this.toastT <= 0);
   }
@@ -205,14 +209,19 @@ export class PlayScreen {
   // ---- lessons ----------------------------------------------------------------------
   private did(what: string): void {
     const L = this.lesson; if (!L) return;
-    const s = L.steps[this.stepN]; if (!s || s.until !== what) return;
+    const s = L.steps[this.stepN]; if (!s || s.until !== what || this.stepDone) return;
     if (s.times && s.times > 1) { s.times--; return; }
-    this.stepN++; this.lessonT = 0;
+    if (this.lessonT < READ) { this.stepDone = true; return; }   // done at once: leave the words up long enough to read
+    this.nextStep();
+  }
+  private nextStep(): void {
+    const L = this.lesson!; this.stepN++; this.lessonT = 0; this.stepDone = false;
     if (this.stepN >= L.steps.length) { this.app.save.seen[L.id] = 1; this.lesson = null; }
     this.words();
   }
   private point(dt: number): void {
-    const s = this.lesson?.steps[this.stepN]; this.lessonT += dt;
+    this.lessonT += dt; if (this.stepDone && this.lesson && this.lessonT >= READ) this.nextStep();
+    const s = this.lesson?.steps[this.stepN];
     let x = -99, y = -99, on = false, cls = '';
     if (s && !this.paused && !this.g.full && this.lessonT > 0.8 && !(this.drag?.moved)) {
       const W = innerWidth, H = innerHeight, m = this.mid.getBoundingClientRect(), cx = m.left + m.width / 2;
@@ -257,12 +266,15 @@ export class PlayScreen {
   quit(): void { this.keep(); this.close(); this.spec.onQuit(); }
   hold(): void { this.paused = true; }
   back(): void { if (this.timeUp && !this.untimed) { this.close(); this.spec.onQuit(); } else if (this.overlay && !this.g.full && !this.g.won) this.close(); else if (this.g.full && this.overlay) this.quit(); else this.pause(); }
-  private forget(): void { if (this.spec.visiting) delete this.app.save.half[this.spec.key]; else this.app.save.current = undefined; }
+  private forget(): void { if (this.spec.visiting) delete this.app.save.half[this.spec.key]; else { delete this.app.save.half[this.spec.key]; if (this.app.save.current?.key === this.spec.key) this.app.save.current = undefined; } }
+  /** An old level played again while a new one waits half full keeps its own place. */
+  private aside(): boolean { const S = this.app.save, c = S.current?.key; return !!c && c !== this.spec.key && !S.done[+c]; }
   /** Save the tub as it stands. */
   keep(): void {
     if (this.g.won || this.spec.clock) return;
     if (this.g.served || this.g.board.some((b) => b >= 0)) {
       if (this.spec.visiting) { const H = this.app.save.half; delete H[this.spec.key]; H[this.spec.key] = this.g.save(); for (const k of Object.keys(H).slice(0, -4)) delete H[k]; }
+      else if (this.aside()) this.app.save.half[this.spec.key] = this.g.save();
       else this.app.save.current = { key: this.spec.key, saved: this.g.save() };
     }
     this.app.keep();

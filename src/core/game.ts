@@ -141,7 +141,8 @@ export class Game {
     const wy = tub.water, tt = (wy - o.y) / d.y, sx = o.x + d.x * tt, sz = o.z + d.z * tt;
     const inWater = Math.hypot(sx, sz) < 3.1;
     if (this.level.rules.dark && inWater && Math.hypot(sx - this.light.x, sz - this.light.z) > this.lightR && !this.litAt(o, d)) { this.moveLight(sx, sz); return; }
-    if (tub.ice.length && wy > 0.5 && inWater) {
+    const top = tub.ice.length ? tub.hit(o, d) : -1;
+    if (tub.ice.length && wy > 0.5 && inWater && !(top >= 0 && tub.onIce(top))) {
       const c = tub.iceCellAt(sx, sz);
       if (c >= 0 && tub.ice[c].hp > 0) { this.crack(c); return; }
     }

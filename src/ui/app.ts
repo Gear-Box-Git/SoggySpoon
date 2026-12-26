@@ -65,14 +65,14 @@ export class App {
   wipe(): void { const s = this.save.settings; this.save = fresh(); this.save.settings = s; this.keep(); this.home(); }
 
   // ---- places --------------------------------------------------------------------
-  home(sheet?: string, party = false): void { this.go(new HomeScreen(this, sheet, party)); }
+  home(sheet?: string, party = false): void { const s = new HomeScreen(this, sheet, party); this.go(s); s.toCurrent(); }
   start(spec: Omit<PlaySpec, 'refits' | 'saved'>, again: () => void): void {
     this.again = again;
-    const c = this.save.current, was = spec.visiting ? this.save.half[spec.key] : c && c.key === spec.key ? c.saved : undefined;
+    const c = this.save.current, was = spec.visiting ? this.save.half[spec.key] : c && c.key === spec.key ? c.saved : this.save.half[spec.key];
     // A tub saved before an update changed its contents starts afresh.
     const saved = was && was.orders === fingerprint(spec.level) ? was : undefined;
     let s: PlayScreen;
-    try { s = new PlayScreen(this, { ...spec, refits: this.refits, saved }); } catch { if (spec.visiting) delete this.save.half[spec.key]; else this.save.current = undefined; s = new PlayScreen(this, { ...spec, refits: this.refits }); }
+    try { s = new PlayScreen(this, { ...spec, refits: this.refits, saved }); } catch { if (spec.visiting) delete this.save.half[spec.key]; else { delete this.save.half[spec.key]; this.save.current = undefined; } s = new PlayScreen(this, { ...spec, refits: this.refits }); }
     this.go(s);
   }
   lookFor(stop: number) { const p = this.save.wear.paint, r = this.save.refits; return { stop, cabin: r || p ? cabinColour(r, p) : '#6f857a', stripe: '#d8412f' }; }
@@ -87,7 +87,7 @@ export class App {
   }
   private won(n: number, g: Game, s: PlayScreen): void {
     const clean = !g.cleanLost, pay = reward(this.save.done[n], clean), was = this.save.done[n], stop = Math.floor((n - 1) / 20);
-    this.save.done[n] = (clean || was === 2 ? 2 : 1) as Mark; this.save.buttons += pay; this.save.current = undefined; this.keep();
+    this.save.done[n] = (clean || was === 2 ? 2 : 1) as Mark; this.save.buttons += pay; delete this.save.half[String(n)]; if (this.save.current?.key === String(n)) this.save.current = undefined; this.keep();
     const refit = this.save.refits < REFITS.length && this.save.buttons >= REFIT_PRICE, last = n === TOTAL_LEVELS, left = this.next > TOTAL_LEVELS;
     this.snd.fx('win'); if (pay) setTimeout(() => this.snd.fx('button'), 700);
     s.show(

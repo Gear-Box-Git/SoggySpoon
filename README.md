@@ -27,6 +27,7 @@ npm run build    # finished web files in dist/
 | `npm run verify` | Every level can be finished with no helpers, and Chrome builds the same levels that were checked |
 | `node tools/playthrough.mjs` | All 120 levels and six refits play through the real screens by touch, and saves survive a reload |
 | `node tools/clarity.mjs` | Sunken food can be told apart on a 360 x 640 phone ([results](docs/clarity.json)) |
+| `node tools/audio/check.mjs`, `node tools/audio/play-check.mjs` | Loops join cleanly, nothing clips, and the band joins one player at a time |
 
 Run these one at a time: they share `dist/`.
 

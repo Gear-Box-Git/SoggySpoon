@@ -9,12 +9,12 @@ const along = (g: THREE.BufferGeometry) => g.rotateZ(-Math.PI / 2);   // y-up la
 
 const MAKE: Record<IngredientId, (k: Kit) => void> = {
   tomato(k) {
-    k.add(blob((p) => { const a = ang(p), rib = 1 + 0.035 * Math.cos(a * 6) * Math.max(0, p.y + 0.2), dip = p.y > 0.75 ? (p.y - 0.75) * 0.55 : 0; p.x *= 0.47 * rib; p.z *= 0.47 * rib; p.y = p.y * 0.41 - dip * 0.45; }, 26, 18), (p) => mix('#e5311d', '#f0512a', p.y * 1.2 + 0.1), {}, 0.22);
+    k.add(blob((p) => { const a = ang(p), rib = 1 + 0.035 * Math.cos(a * 6) * Math.max(0, p.y + 0.2), dip = p.y > 0.75 ? (p.y - 0.75) * 0.55 : 0; p.x *= 0.47 * rib; p.z *= 0.47 * rib; p.y = p.y * 0.41 - dip * 0.45; }, 26, 18), (p) => mix('#ea3a1a', '#f65f2c', p.y * 1.2 + 0.1), {}, 0.22);
     for (let i = 0; i < 6; i++) k.add(leaf(0.27, 0.06, 0.28, 0.018), G, { at: [0, 0.35, 0], rot: [0, (i * Math.PI) / 3 + 0.2, 0] }, 0.6);
     k.add(tube([[0, 0.32, 0], [0.01, 0.42, 0], [0.05, 0.49, 0.02]], 0.035, 0.03), GD, {}, 0.7);
   },
   apple(k) {
-    k.add(blob((p) => { const y = p.y, r = 0.46 * (1 + 0.07 * y - 0.05 * y * y), t = Math.exp(-(1 - Math.abs(y)) * 9); p.x *= r; p.z *= r; p.y = y * 0.44 - Math.sign(y) * t * 0.15; }, 26, 20), (p) => mix('#7fc22a', '#b6dc4a', 0.5 + wob(p.x * 3, p.y * 2, p.z * 3) * 0.6), {}, 0.24);
+    k.add(blob((p) => { const y = p.y, r = 0.46 * (1 + 0.07 * y - 0.05 * y * y), t = Math.exp(-(1 - Math.abs(y)) * 9); p.x *= r; p.z *= r; p.y = y * 0.44 - Math.sign(y) * t * 0.15; }, 26, 20), (p) => mix('#86c41c', '#bfe23a', 0.5 + wob(p.x * 3, p.y * 2, p.z * 3) * 0.6), {}, 0.24);
     k.add(tube([[0, 0.24, 0], [0.02, 0.42, 0], [0.09, 0.54, 0]], 0.028, 0.036), '#6b4423', {}, 0.8);
     k.add(leaf(0.32, 0.1, 0.15), '#3c9130', { at: [0.03, 0.42, 0], rot: [0.2, -0.5, 0.25] }, 0.5);
   },
@@ -49,12 +49,12 @@ const MAKE: Record<IngredientId, (k: Kit) => void> = {
     k.add(blob((p) => { const t = 1 - p.x * 0.16; p.set(p.x * 0.45, p.y * 0.35 * t, p.z * 0.35 * t); }, 24, 18), (p) => mix('#f3d9b4', '#fff6e6', p.y * 1.6 + 0.45), {}, 0.4);
   },
   onion(k) {
-    k.add(blob((p) => { const y = p.y, r = 0.46 * (1 + 0.012 * Math.cos(ang(p) * 14)), tip = y > 0.72 ? (y - 0.72) * 0.95 : 0; const s = y > 0.72 ? 1 - (y - 0.72) * 1.7 : 1; p.set(p.x * r * s, y * 0.38 + tip * 0.7, p.z * r * s); }, 28, 20), (p) => { const s = Math.cos(ang(p) * 14); return mix(p.y > 0.3 ? '#e39a4a' : '#a8441a', '#e8812c', 0.5 + s * 0.45); }, {}, 0.3);
+    k.add(blob((p) => { const y = p.y, r = 0.46 * (1 + 0.012 * Math.cos(ang(p) * 14)), tip = y > 0.72 ? (y - 0.72) * 0.95 : 0; const s = y > 0.72 ? 1 - (y - 0.72) * 1.7 : 1; p.set(p.x * r * s, y * 0.38 + tip * 0.7, p.z * r * s); }, 28, 20), (p) => { const s = Math.cos(ang(p) * 14); return mix(p.y > 0.3 ? '#f2cf86' : '#cf8a34', '#f6c76a', 0.55 + s * 0.4); }, {}, 0.3);
     for (let i = 0; i < 3; i++) k.add(tube([[0, 0.44, 0], [0.01, 0.55, 0.01], [Math.cos(i * 2.1) * 0.09, 0.66, Math.sin(i * 2.1) * 0.09]], 0.04, 0.012, 5, 6), '#f0d394', {}, 0.8);
     for (let i = 0; i < 6; i++) k.add(tube([[0, -0.36, 0], [Math.cos(i) * 0.07, -0.43, Math.sin(i) * 0.07]], 0.015, 0.006, 3, 5), '#efe0b5', {}, 0.9);
   },
   turnip(k) {
-    k.add(turned([[0.0, -0.62], [0.02, -0.5], [0.1, -0.36], [0.34, -0.2], [0.47, 0.03], [0.4, 0.22], [0.2, 0.32], [0, 0.32]], 26), (p) => mix('#fbf6ea', '#b04a9f', (p.y - 0.0 + wob(p.x * 4, 0, p.z * 4) * 0.05) * 9), {}, 0.38);
+    k.add(turned([[0.0, -0.62], [0.02, -0.5], [0.1, -0.36], [0.34, -0.2], [0.47, 0.03], [0.4, 0.22], [0.2, 0.32], [0, 0.32]], 26), (p) => mix('#fbf6ea', '#b04a9f', (p.y - 0.06 + wob(p.x * 4, 0, p.z * 4) * 0.05) * 9), {}, 0.38);
     for (let i = 0; i < 6; i++) { const a = i * 1.05; k.add(tube([[Math.cos(a) * 0.05, 0.28, Math.sin(a) * 0.05], [Math.cos(a) * 0.1, 0.46, Math.sin(a) * 0.1], [Math.cos(a) * 0.17, 0.56, Math.sin(a) * 0.17]], 0.036, 0.03, 5, 6), '#a7d45e', {}, 0.6); }
   },
   pear(k) {
@@ -78,9 +78,9 @@ const MAKE: Record<IngredientId, (k: Kit) => void> = {
     k.add(leaf(0.24, 0.085, 0.12), '#66b03c', { at: [0.42, 0.08, 0], rot: [0.2, 0.8, 0.35] }, 0.5);
   },
   pepper(k) {
-    k.add(blob((p) => { const a = ang(p), y = p.y, lobe = 0.86 + 0.16 * Math.abs(Math.cos(a * 1.5 + 0.4)), r = 0.46 * lobe * (1 - 0.13 * (0.5 - y * 0.5)); const q = 1 / Math.pow(Math.pow(Math.hypot(p.x, p.z), 4) + Math.pow(Math.abs(y), 4), 0.25); p.set(p.x * q * r, y * q * 0.44 - (y > 0.8 ? (y - 0.8) * 0.6 : 0), p.z * q * r); }, 30, 20), (p) => mix('#b81414', '#e8281c', 0.35 + Math.hypot(p.x, p.z) * 1.3 + p.y * 0.2), {}, 0.14);
-    k.add(ball(0.17, 0.06, 0.17, 14, 8), G, { at: [0, 0.36, 0] }, 0.5);
-    k.add(tube([[0, 0.36, 0], [0.02, 0.52, 0], [0.1, 0.65, 0.02]], 0.055, 0.07, 6, 8), GD, {}, 0.6);
+    k.add(blob((p) => { const a = ang(p), y = p.y, lobe = 0.86 + 0.16 * Math.abs(Math.cos(a * 1.5 + 0.4)), r = 0.46 * lobe * (1 - 0.13 * (0.5 - y * 0.5)); const q = 1 / Math.pow(Math.pow(Math.hypot(p.x, p.z), 4) + Math.pow(Math.abs(y), 4), 0.25); p.set(p.x * q * r, y * q * 0.53 - (y > 0.8 ? (y - 0.8) * 0.6 : 0), p.z * q * r); }, 30, 20), (p) => mix('#a30d12', '#e01a1a', 0.35 + Math.hypot(p.x, p.z) * 1.3 + p.y * 0.2), {}, 0.14);
+    k.add(ball(0.17, 0.06, 0.17, 14, 8), G, { at: [0, 0.45, 0] }, 0.5);
+    k.add(tube([[0, 0.45, 0], [0.02, 0.6, 0], [0.1, 0.73, 0.02]], 0.055, 0.07, 6, 8), GD, {}, 0.6);
   },
   sweetcorn(k) {
     const kern = (x: number, a: number) => { const row = x * 13.5, r = Math.floor(row), u = row - r, v = ((a / (Math.PI * 2)) * 11 + (r % 2) * 0.5 + 20) % 1; return Math.pow(Math.sin(Math.PI * u), 0.55) * Math.pow(Math.sin(Math.PI * v), 0.55); };
@@ -123,6 +123,8 @@ const MAKE: Record<IngredientId, (k: Kit) => void> = {
 };
 
 const cache = new Map<IngredientId, THREE.BufferGeometry>();
+/** Food shapes are shared by every scene, so nobody may free them. */
+export const isFood = (g: THREE.BufferGeometry): boolean => { for (const c of cache.values()) if (c === g) return true; return false; };
 export function foodGeo(id: IngredientId): THREE.BufferGeometry {
   let g = cache.get(id);
   if (!g) { const k = new Kit(); MAKE[id](k); g = k.build(SCALE); cache.set(id, g); }

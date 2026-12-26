@@ -169,7 +169,8 @@ export class Tub {
       // Gently roll each item so its recognisable side faces the player.
       const o = i * 4, x = q[o], y = q[o + 1], z = q[o + 2], w = q[o + 3];
       const yx = 2 * (x * y - w * z), yy = 1 - 2 * (x * x + z * z), yz = 2 * (y * z + w * x);
-      const lean = this.nb[i] === 1 ? 0.55 : 0.18, ty = 1 - lean * 0.35;
+      // Round food leans back so the player sees its side, stem and point, just as the order card shows it.
+      const round = this.nb[i] === 1, lean = round ? -0.62 : 0.18, ty = round ? 0.78 : 0.94;
       const kt = 9 * h;
       wx[i] += (yy * lean - yz * ty) * kt; wy[i] += (yz * 0 - yx * lean) * kt; wz[i] += (yx * ty - yy * 0) * kt;
       const kw = Math.exp(-(2 + 3.5 * depth) * h);
@@ -367,10 +368,12 @@ export class Tub {
     if (this.leaves.length || this.ice.length) {
       const [sx, sz] = this.surfacePoint(x, y, z);
       for (const l of this.leaves) if ((l.x - sx) ** 2 + (l.z - sz) ** 2 < l.r * l.r * 0.72) return true;
-      if (this.ice.length && this.water > 0.5 && this.iceAt(sx, sz)) return true;
+      if (this.ice.length && this.water > 0.5 && !this.onIce(i) && this.iceAt(sx, sz)) return true;
     }
     return false;
   }
+  /** In a crowded tub some food rests on top of the ice, where nothing covers it. */
+  onIce(i: number): boolean { return this.py[i] > this.waterAt(this.px[i], this.pz[i]) + 0.3; }
   /** First item hit by a ray in the tub frame. fuzz widens every item a little for fingers. */
   hit(o: Vec3, d: Vec3, fuzz = 0): number {
     let best = -1, bt = Infinity;
