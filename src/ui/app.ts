@@ -114,7 +114,7 @@ export class App {
   }
   rush(t: RushTub): void {
     const l = rushLevel(t), clock = rushTime(t, l);
-    this.start({ key: t.key, level: l, title: 'Rush', sub: `${STOPS[t.stop].name} ${t.n}`, look: this.lookFor(t.stop), tune: TUNES[t.stop], clock, onQuit: () => this.home('rush'), onWin: (_g, s) => {
+    this.start({ key: t.key, level: l, title: 'Rush', sub: `${STOPS[t.stop].name} ${t.n}`, look: this.lookFor(t.stop), tune: 'rush', clock, onQuit: () => this.home('rush'), onWin: (_g, s) => {
       const m = medal(s.timeLeft, clock), best = this.save.rush[t.key] ?? 0; this.save.rush[t.key] = Math.max(best, m); this.keep(); this.snd.fx('win');
       s.show(h('div', { class: 'medal m' + m }, svg('star')), h('h2', {}, MEDALS[m]), h('p', {}, `${Math.ceil(s.timeLeft)} seconds to spare.${m < 3 ? ` ${MEDALS[m + 1]} needs ${Math.ceil(clock * (m === 1 ? 0.2 : 0.4))}.` : ''}`), ...this.found(s), button('More Rush tubs', 'big', () => this.home('rush')), button('Play it again', 'big yel', () => this.rush(t)), button('Back to the boat', 'big pale', () => this.home()));
     } }, () => this.rush(t));
