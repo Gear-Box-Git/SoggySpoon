@@ -199,7 +199,7 @@ export class PlayScene {
     const kind = dish !== undefined ? RECIPES[dish] : undefined;
     const m = new THREE.Mesh(dishGeo(kind?.kind ?? 'plate', kind?.color ?? '#e9c07a', kind?.items ?? items.map((i) => this.g.tub.types[i])), plainMat());
     m.castShadow = true; m.visible = false; this.scene.add(m);
-    const to = new THREE.Vector3((seat - 1) * 2.45, 1.15, 0.9).applyMatrix4(this.stageG.matrixWorld);
+    const to = new THREE.Vector3((seat - 1) * 2.45, 0.15, 1.0).applyMatrix4(this.stageG.matrixWorld);
     this.bowls.push({ m, t: -0.95, from: c, to });
     const g = this.guests[seat];
     if (g) { g.mode = 'happy'; g.t = -1.5; this.leaving.push(g); this.guests[seat] = null; }
