@@ -49,7 +49,7 @@ export class HomeScreen {
   private panel(id: string, title: string, ...kids: (Node | string)[]): HTMLElement {
     const old = this.sheet?.querySelector('.body')?.scrollTop ?? 0, same = this.sheet?.dataset.id === id; this.sheet?.remove();
     const body = h('div', { class: 'body' }, ...kids);
-    this.sheet = h('div', { class: 'veil low' + (same ? ' still' : '') }, h('div', { class: 'sheet s-' + id }, h('header', {}, h('h2', {}, title), id === 'yard' ? h('div', { class: 'pill' }, coin(), h('b', {}, String(this.app.save.buttons))) : '', button(svg('close'), 'round', () => { this.app.snd.fx('tap'); this.close(); }, 'Close')), body)); this.sheet.dataset.id = id;
+    this.sheet = h('div', { class: 'veil low v-' + id + (same ? ' still' : '') }, h('div', { class: 'sheet s-' + id }, h('header', {}, h('h2', {}, title), id === 'yard' ? h('div', { class: 'pill' }, coin(), h('b', {}, String(this.app.save.buttons))) : '', button(svg('close'), 'round', () => { this.app.snd.fx('tap'); this.close(); }, 'Close')), body)); this.sheet.dataset.id = id;
     this.sheet.addEventListener('click', (e) => { if (e.target === this.sheet) this.close(); });
     this.el.append(this.sheet); this.el.classList.add('covered'); this.resize(innerWidth, innerHeight); if (same) body.scrollTop = old; return body;
   }
