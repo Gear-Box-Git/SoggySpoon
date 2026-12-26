@@ -32,7 +32,7 @@ import java.util.Locale;
 
 /** One full-screen window with the game in it. Rotation and resizing never reload the page. */
 public final class MainActivity extends Activity implements Shelf.Host {
-    private static final int OLDEST_WEBVIEW = 80;
+    private static final int OLDEST_WEBVIEW = 88;
     private static final long SPLASH_LIMIT_MS = 6000;
 
     private FrameLayout frame;

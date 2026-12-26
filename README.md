@@ -19,6 +19,10 @@ npm run dev      # play in a browser at http://localhost:5173
 npm run build    # finished web files in dist/
 ```
 
+## Put it on a phone or tablet
+
+It needs Android 8 or later. [The Android app](docs/ANDROID.md) has the install steps, and how to build the APK with `npm run android`.
+
 ## Check it
 
 | Command | What it proves |
@@ -35,6 +39,9 @@ Run these one at a time: they share `dist/`.
 
 - [How the parts fit together](docs/INTERFACES.md)
 - [Decisions the design left open](docs/DECISIONS.md)
+- [Outings: daily tub, festivals and Rush](docs/OUTINGS.md)
+- [Music and sound](docs/AUDIO.md)
+- [The Android app](docs/ANDROID.md)
 
 ## Outside work used
 

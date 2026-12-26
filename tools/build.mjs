@@ -9,7 +9,7 @@ cpSync('src/ui/style.css', 'dist/style.css');
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
 const opt = {
   entryPoints: { game: 'src/main.ts', ...(dev ? { sheet: 'src/dev/sheet.ts' } : {}) }, outdir: 'dist', bundle: true, format: 'iife',
-  target: ['chrome80'], minify: !dev, sourcemap: dev ? 'inline' : false, legalComments: 'none',
+  target: ['chrome88'], minify: !dev, sourcemap: dev ? 'inline' : false, legalComments: 'none',
   define: { VERSION: JSON.stringify(version), DEV: JSON.stringify(dev) },
 };
 if (dev) writeFileSync('dist/sheet.html', '<!doctype html><meta charset=utf8><body style="margin:0"><canvas id=c></canvas><script src=sheet.js></script>');
