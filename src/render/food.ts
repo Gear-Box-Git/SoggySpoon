@@ -14,7 +14,7 @@ const MAKE: Record<IngredientId, (k: Kit) => void> = {
     k.add(tube([[0, 0.32, 0], [0.01, 0.42, 0], [0.05, 0.49, 0.02]], 0.035, 0.03), GD, {}, 0.7);
   },
   apple(k) {
-    k.add(blob((p) => { const y = p.y, r = 0.46 * (1 + 0.07 * y - 0.05 * y * y), t = Math.exp(-(1 - Math.abs(y)) * 9); p.x *= r; p.z *= r; p.y = y * 0.44 - Math.sign(y) * t * 0.15; }, 26, 20), (p) => mix('#7fc22a', '#b6dc4a', 0.5 + wob(p.x * 3, p.y * 2, p.z * 3) * 0.6), {}, 0.24);
+    k.add(blob((p) => { const y = p.y, r = 0.46 * (1 + 0.07 * y - 0.05 * y * y), t = Math.exp(-(1 - Math.abs(y)) * 9); p.x *= r; p.z *= r; p.y = y * 0.44 - Math.sign(y) * t * 0.15; }, 26, 20), (p) => mix('#86c41c', '#bfe23a', 0.5 + wob(p.x * 3, p.y * 2, p.z * 3) * 0.6), {}, 0.24);
     k.add(tube([[0, 0.24, 0], [0.02, 0.42, 0], [0.09, 0.54, 0]], 0.028, 0.036), '#6b4423', {}, 0.8);
     k.add(leaf(0.32, 0.1, 0.15), '#3c9130', { at: [0.03, 0.42, 0], rot: [0.2, -0.5, 0.25] }, 0.5);
   },
@@ -78,7 +78,7 @@ const MAKE: Record<IngredientId, (k: Kit) => void> = {
     k.add(leaf(0.24, 0.085, 0.12), '#66b03c', { at: [0.42, 0.08, 0], rot: [0.2, 0.8, 0.35] }, 0.5);
   },
   pepper(k) {
-    k.add(blob((p) => { const a = ang(p), y = p.y, lobe = 0.86 + 0.16 * Math.abs(Math.cos(a * 1.5 + 0.4)), r = 0.46 * lobe * (1 - 0.13 * (0.5 - y * 0.5)); const q = 1 / Math.pow(Math.pow(Math.hypot(p.x, p.z), 4) + Math.pow(Math.abs(y), 4), 0.25); p.set(p.x * q * r, y * q * 0.53 - (y > 0.8 ? (y - 0.8) * 0.6 : 0), p.z * q * r); }, 30, 20), (p) => mix('#8f0c1c', '#cf1626', 0.35 + Math.hypot(p.x, p.z) * 1.3 + p.y * 0.2), {}, 0.14);
+    k.add(blob((p) => { const a = ang(p), y = p.y, lobe = 0.86 + 0.16 * Math.abs(Math.cos(a * 1.5 + 0.4)), r = 0.46 * lobe * (1 - 0.13 * (0.5 - y * 0.5)); const q = 1 / Math.pow(Math.pow(Math.hypot(p.x, p.z), 4) + Math.pow(Math.abs(y), 4), 0.25); p.set(p.x * q * r, y * q * 0.53 - (y > 0.8 ? (y - 0.8) * 0.6 : 0), p.z * q * r); }, 30, 20), (p) => mix('#a30d12', '#e01a1a', 0.35 + Math.hypot(p.x, p.z) * 1.3 + p.y * 0.2), {}, 0.14);
     k.add(ball(0.17, 0.06, 0.17, 14, 8), G, { at: [0, 0.45, 0] }, 0.5);
     k.add(tube([[0, 0.45, 0], [0.02, 0.6, 0], [0.1, 0.73, 0.02]], 0.055, 0.07, 6, 8), GD, {}, 0.6);
   },

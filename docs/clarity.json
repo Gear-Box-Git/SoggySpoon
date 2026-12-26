@@ -1,6 +1,6 @@
 {
  "screen": "360x640",
- "named": 183,
+ "named": 189,
  "total": 192,
  "worst": 30,
  "small": 22,
@@ -14,11 +14,11 @@
   },
   {
    "id": "apple",
-   "named": "4/8",
-   "contrast": 70,
+   "named": "7/8",
+   "contrast": 75,
    "width": 30,
    "wrong": {
-    "sprout": 4
+    "sprout": 1
    }
   },
   {
@@ -114,11 +114,11 @@
   },
   {
    "id": "pepper",
-   "named": "4/8",
-   "contrast": 96,
+   "named": "7/8",
+   "contrast": 102,
    "width": 35,
    "wrong": {
-    "radish": 4
+    "tomato": 1
    }
   },
   {
