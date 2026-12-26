@@ -4,6 +4,7 @@ import { ING } from '../core/ingredients.ts';
 import { RECIPES } from '../core/recipes.ts';
 import { STOPS, type Level, type Order } from '../core/levels.ts';
 import { PlayScene, type PlayLook, type Rect } from '../render/play.ts';
+import { VOICES } from '../audio/audio.ts';
 import type { App } from './app.ts';
 import { button, h, pic, svg } from './dom.ts';
 import { lessonFor, type Lesson } from './lessons.ts';
@@ -136,7 +137,7 @@ export class PlayScreen {
       case 'serve': {
         view.serve(this.servedItems.shift() ?? [], e.seat, e.order.dish);
         this.cardLock[e.seat] = 1.75; const c = this.cards[e.seat]; c.classList.add('done'); this.fill(c, e.who, e.order, e.order.items.map(() => true));
-        setTimeout(() => { snd.fx('cook', 1, 0.8); }, 380); setTimeout(() => { snd.fx('served', [1, 1.06, 1.12, 1.19][e.served % 4]); view.heart(e.seat); app.buzz(18); }, 1450);
+        setTimeout(() => { snd.fx('cook', 1, 0.8); }, 380); setTimeout(() => { snd.fx('served', [1, 9 / 8, 4 / 3, 3 / 2][e.served % 4]); snd.fx(VOICES[e.who], 0.95 + Math.random() * 0.1, 0.8); view.heart(e.seat); app.buzz(18); }, 1450);
         const d = e.order.dish;
         if (d !== undefined && !this.spec.visiting && !app.save.dishes.includes(d)) { app.save.dishes.push(d); this.newDishes.push(d); setTimeout(() => { snd.fx('recipe'); this.say(`New recipe: ${RECIPES[d].name}`, 3.2); }, 1500); }
         snd.band(this.layers()); this.did('serve'); break;

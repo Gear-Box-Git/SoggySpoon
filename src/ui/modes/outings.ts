@@ -61,7 +61,7 @@ export function playFestival(app: App, f: Festival, t: FestivalTub): void {
 
 export function playRush(app: App, t: RushTub): void {
   const level = rushLevel(t), total = rushTime(t, level), i = RUSH.findIndex((x) => x.key === t.key);
-  go(app, { key: t.key, level, title: 'Rush', sub: `Tub ${t.n}`, look: app.lookFor(t.stop), tune: TUNES[t.stop], clock: total, onQuit: () => app.home('rush'), onWin: (_g, s) => {
+  go(app, { key: t.key, level, title: 'Rush', sub: `Tub ${t.n}`, look: app.lookFor(t.stop), tune: 'rush', clock: total, onQuit: () => app.home('rush'), onWin: (_g, s) => {
     const S = app.save, next = RUSH[i + 1], on = next && rushOpen(next.stop, app.next) ? next : null; app.snd.fx('win');
     const foot = [on ? button([svg('play'), `${STOPS[on.stop].name} ${on.n}`], 'big pale', () => playRush(app, on)) : '', button('More Rush tubs', 'big pale', () => app.home('rush'))];
     if (s.untimed) { s.show(h('div', { class: 'cheer' }, pic('face5')), h('h2', {}, 'Everyone’s fed'), h('p', {}, 'The clock gave up, but you didn’t. Beat it next time for a medal.'), button('Try it again', 'big', () => playRush(app, t)), ...foot); return; }
