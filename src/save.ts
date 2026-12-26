@@ -10,7 +10,7 @@ export interface Save extends Purse {
   since: string;
 }
 const KEY = 'soggy-spoon';
-declare global { interface Window { Shelf?: { load(): string; save(s: string): void; buzz(ms: number): void; }; } }
+declare global { interface Window { Shelf?: { load(): string; save(s: string): void; buzz(ms: number): void; ready?(): void; dragArea?(left: number, top: number, right: number, bottom: number): void; }; } }
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const fresh = (): Save => ({ v: 1, settings: { music: true, sound: true, buzz: true, calm: false }, done: {}, buttons: 0, refits: 0, extras: [], dishes: [], seen: {}, wear: { hat: '', flag: '', paint: '' }, daily: {}, events: {}, rush: {}, since: today() });

@@ -5,3 +5,8 @@ android/build/
 *.keystore
 *.jks
 shots/
+android/.gradle/
+android/app/build/
+android/local.properties
+key.properties
+*.p12

@@ -48,3 +48,5 @@ const url = (q = 0.9) => c.toDataURL('image/webp', q);
   r.setSize(size, size, false); r.setClearColor(0, 0); cam.position.set(0, 0.5, (w / 2) / Math.tan((9 * Math.PI) / 180)); cam.lookAt(0, 0, 0); r.render(scene, cam); scene.remove(g); return url();
 };
 (window as any).hatIcon = (id: string, size: number) => { const g = A.hat(id as any), p = new THREE.Group(); g.rotation.set(0.25, 0.2, 0); g.position.y = -0.25; p.add(g); scene.add(p); r.setSize(size, size, false); r.setClearColor(0, 0); cam.position.set(0, 0, 5.8); cam.lookAt(0, 0, 0); r.render(scene, cam); scene.remove(p); return url(); };
+/** Dabs for the Android icon: her face framed for the middle circle, with the rest of her carrying on past it. */
+(window as any).appIcon = (size: number) => { const k = size / 864; cam.setViewOffset(560 * k, 560 * k, -152 * k, -172 * k, size, size); const u = (window as any).face(5, size); cam.clearViewOffset(); return u; };

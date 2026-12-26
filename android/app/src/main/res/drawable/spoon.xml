@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour icon for phones that tint icons to match the wallpaper: a spoon standing in water. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#fff" android:pathData="M54,27c7,0 11,7 11,14.500c0,6.500 -3.200,11 -7.600,12.800L57.400,62h-6.800L50.600,54.300C46.200,52.500 43,48 43,41.500C43,34 47,27 54,27z" />
+    <path android:strokeColor="#fff" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M31,67c5.750,-5 9.580,-5 15.330,0s9.580,5 15.330,0s9.580,-5 15.330,0" />
+    <path android:strokeColor="#fff" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M38.700,78c5.750,-5 9.580,-5 15.330,0s9.580,5 15.330,0" />
+</vector>

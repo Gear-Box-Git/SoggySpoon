@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+// The version name is the game's own; the version code grows with each commit so a newer build installs over an older one.
+def game = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
+def stamp = providers.exec { commandLine 'git', 'log', '-1', '--format=%ct' }.standardOutput.asText.get().trim() as long
+
+// The signing key never goes in the repo. SOGGY_KEYS points at a folder holding key.properties and the keystore.
+def keys = System.getenv('SOGGY_KEYS') ? new File(System.getenv('SOGGY_KEYS')) : null
+def keyProps = new Properties()
+if (keys) new File(keys, 'key.properties').withInputStream { keyProps.load(it) }
+
+android {
+    namespace 'com.soggyspoon.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.soggyspoon.game'
+        minSdk 26
+        targetSdk 36
+        versionCode ((stamp - 1767225600L).intdiv(60) as int)
+        versionName game.version
+    }
+    sourceSets { main { assets.srcDirs = [rootProject.file('../dist')] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    signingConfigs {
+        if (keys) own {
+            storeFile new File(keys, keyProps.getProperty('storeFile'))
+            storePassword keyProps.getProperty('storePassword')
+            keyAlias keyProps.getProperty('keyAlias')
+            keyPassword keyProps.getProperty('keyPassword')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Without the key, sign with this computer's debug key so the APK still installs for testing.
+            signingConfig keys ? signingConfigs.own : signingConfigs.debug
+        }
+    }
+    lint { abortOnError true; warningsAsErrors false }
+    dependenciesInfo { includeInApk false; includeInBundle false }
+}

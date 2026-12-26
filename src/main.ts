@@ -1,4 +1,5 @@
 import { App } from './ui/app.ts';
+import { tellAndroid } from './android.ts';
 import { clarity } from './dev/clarity.ts';
 declare const DEV: boolean;
 const boot = async () => {
@@ -7,5 +8,6 @@ const boot = async () => {
   if (DEV) (window as unknown as { clarity: () => unknown }).clarity = () => clarity(a);
   a.home();
   document.getElementById('hello')?.remove();
+  tellAndroid(a.root);
 };
 void boot();
