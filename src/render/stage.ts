@@ -10,7 +10,7 @@ export const LOOKS: Look[] = [
   { ground: '#93c95f', ground2: '#7fba4e', canal: '#5fb4c6', far: '#a9d47a', sky: '#bfe3ee', leaf: ['#4f9c3a', '#6cb548', '#3d8447'], trunk: '#6d4526', sun: '#fff0d2', sunI: 2.5, amb: '#dff1fb', ambG: '#c9a77a', ambI: 1.05, night: 0, wood: ['#c98a52', '#b87641'] },
   { ground: '#c9b45a', ground2: '#b39a45', canal: '#6aa7a6', far: '#d8bd66', sky: '#f3dfb8', leaf: ['#e08a2c', '#d9a532', '#c65f2a'], trunk: '#5d3d26', sun: '#ffdca0', sunI: 2.5, amb: '#fbeed3', ambG: '#c39a68', ambI: 1.0, night: 0, wood: ['#c08048', '#ad6d3a'] },
   { ground: '#2f5548', ground2: '#27483f', canal: '#223f63', far: '#2a4a55', sky: '#1c2f52', leaf: ['#254d44', '#2e5a4a', '#1f4242'], trunk: '#2c2425', sun: '#a9c2ff', sunI: 0.75, amb: '#7f9bd0', ambG: '#6a5a4a', ambI: 0.75, night: 1, wood: ['#a8683c', '#935730'] },
-  { ground: '#cf9f74', ground2: '#c08c60', canal: '#6fa9ab', far: '#d9b083', sky: '#f6d3b0', leaf: ['#7d9a48', '#94aa52', '#6b8a45'], trunk: '#5f4028', sun: '#ffd6a6', sunI: 2.4, amb: '#fde7d0', ambG: '#b98a66', ambI: 1.0, night: 0, wood: ['#b9764a', '#a5653c'] },
+  { ground: '#cfa678', ground2: '#c19467', canal: '#6fa9ab', far: '#c7b277', sky: '#cfe3ea', leaf: ['#7d9a48', '#94aa52', '#6b8a45'], trunk: '#5f4028', sun: '#ffd6a6', sunI: 2.4, amb: '#fde7d0', ambG: '#b98a66', ambI: 1.0, night: 0, wood: ['#b9764a', '#a5653c'] },
   { ground: '#6b625e', ground2: '#5a5350', canal: '#2f5662', far: '#4e4643', sky: '#3a3432', leaf: ['#4e6a4c', '#5b7552', '#435c46'], trunk: '#3b2f29', sun: '#ffd9a3', sunI: 1.35, amb: '#b5b9c6', ambG: '#8a7460', ambI: 0.95, night: 0.35, wood: ['#ae7044', '#9a6038'] },
   { ground: '#f1f5f8', ground2: '#dde8ef', canal: '#b9d9e6', far: '#f7fafc', sky: '#d6e8f1', leaf: ['#e6eff4', '#d3e2ea', '#f4f8fa'], trunk: '#6a5040', sun: '#fff4e4', sunI: 2.2, amb: '#e9f3fb', ambG: '#c5b7ab', ambI: 1.1, night: 0, wood: ['#c18a58', '#ae7645'] },
 ];
@@ -64,7 +64,6 @@ export function backdrop(stop: number, extra?: string): Backdrop {
         k.add(ball(0.55 * s, 0.75 * s, 0.2, 14, 12), '#ff9b3d', { at: [x, -0.5, z + 1.5 * s] }, 0.9, 0.9);
       }
       for (let i = 0; i < 9; i++) { const x = -8 + i * 2 + (i > 3 ? 1.4 : 0); k.add(turned([[0.2, 0], [0.34, 0.25], [0.3, 0.5], [0.2, 0.62], [0.24, 0.7]], 16), ['#c56a42', '#3f7f8c', '#e2b65a'][i % 3], { at: [x, -1.05, -4.9] }, 0.35); }
-      k.add(box(5, 0.9, 1.1, 0.05), '#b8573a', { at: [-9.5, -0.7, -3.6] }, 0.95);
       break;
     case 4: {
       const br = (i: number) => ['#7d5747', '#8b6250', '#70503f', '#936a55'][i % 4];

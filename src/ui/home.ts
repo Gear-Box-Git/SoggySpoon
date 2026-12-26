@@ -31,7 +31,10 @@ export class HomeScreen {
     if (open) this.open(open); if (party) this.party = 1;
   }
   get scene(): THREE.Scene { return this.view.scene; } get cam(): THREE.Camera { return this.view.cam; }
-  resize(W: number, H: number): void { this.el.classList.toggle('wide', W > H * 1.05); const m = this.mid.getBoundingClientRect(); this.view.fit(W, H, W / 2, m.top + m.height * 0.56, W); }
+  resize(W: number, H: number): void { this.el.classList.toggle('wide', W > H * 1.05); const m = this.mid.getBoundingClientRect(), y = this.sheet?.dataset.id === 'yard';
+    if (y && this.el.classList.contains('wide')) this.view.fit(W, H, (W - Math.min(W * 0.52, 560)) / 2, H * 0.58, W);
+    else this.view.fit(W, H, W / 2, y ? H * 0.235 : m.top + m.height * 0.6, W);
+  }
   update(dt: number): void { this.view.update(dt); if (this.party > 0 && (this.party -= dt) <= 0) this.finale(); }
   dispose(): void { this.view.dispose(); }
   back(): boolean | void { if (this.sheet) { this.close(); return; } return false; }
@@ -42,13 +45,13 @@ export class HomeScreen {
     this.playB.replaceChildren(h('b', {}, svg('play'), 'Play'), h('small', {}, line, !all && !c ? drops(mainSpec(n, 1).mood) : ''));
     this.navs.yard.classList.toggle('new', s.refits < 6 && s.buttons >= REFIT_PRICE); this.navs.out.classList.toggle('new', n > 5 && !s.daily[today()]);
   }
-  close(): void { this.sheet?.remove(); this.sheet = null; this.el.classList.remove('covered'); this.fresh(); }
+  close(): void { this.sheet?.remove(); this.sheet = null; this.el.classList.remove('covered'); this.fresh(); this.resize(innerWidth, innerHeight); }
   private panel(id: string, title: string, ...kids: (Node | string)[]): HTMLElement {
     const old = this.sheet?.querySelector('.body')?.scrollTop ?? 0, same = this.sheet?.dataset.id === id; this.sheet?.remove();
     const body = h('div', { class: 'body' }, ...kids);
     this.sheet = h('div', { class: 'veil low' + (same ? ' still' : '') }, h('div', { class: 'sheet s-' + id }, h('header', {}, h('h2', {}, title), id === 'yard' ? h('div', { class: 'pill' }, coin(), h('b', {}, String(this.app.save.buttons))) : '', button(svg('close'), 'round', () => { this.app.snd.fx('tap'); this.close(); }, 'Close')), body)); this.sheet.dataset.id = id;
     this.sheet.addEventListener('click', (e) => { if (e.target === this.sheet) this.close(); });
-    this.el.append(this.sheet); this.el.classList.add('covered'); if (same) body.scrollTop = old; return body;
+    this.el.append(this.sheet); this.el.classList.add('covered'); this.resize(innerWidth, innerHeight); if (same) body.scrollTop = old; return body;
   }
   open(id: string): void { ({ map: () => this.map(), book: () => this.book(), yard: () => this.yard(), out: () => this.out(), rush: () => this.out('rush'), set: () => this.settings() } as Record<string, () => void>)[id]?.(); }
 

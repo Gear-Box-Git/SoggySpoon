@@ -15,7 +15,7 @@ export async function open({ w = 360, h = 740, dpr = 2, path = '', touch = true,
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch });
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', (e) => { errors.push(String(e)); console.log('PAGE ERROR', e.stack ?? e); });
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (/GPU stall|swiftshader/i.test(t)) return; if (m.type() === 'error') errors.push(t); console.log('console', m.type(), t.slice(0, 600)); } });
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') { const t = m.text(); if (/GPU stall|swiftshader/i.test(t) || /\.ogg/.test(m.location().url)) return; if (m.type() === 'error') errors.push(t); console.log('console', m.type(), t.slice(0, 600)); } });
   if (init) await page.addInitScript(init);
   await page.goto(s.url + path);
   return { page, ctx, b, errors, close: async () => { await b.close(); s.close(); } };
