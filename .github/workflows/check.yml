@@ -7,7 +7,8 @@ jobs:
   rules:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot read a sha256 repository, plain git can
+      - run: git clone -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" . && git fetch -q origin "$GITHUB_REF" && git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci

@@ -45,4 +45,4 @@ Everything you see and hear was made for this game. The only outside pieces are:
 | Cabin, typeface | SIL Open Font License 1.1 |
 | Holtwood One SC, typeface | SIL Open Font License 1.1 |
 
-TypeScript, esbuild and Playwright are used to build and test, and are not part of the game.
+Their licence texts are in `assets/licences` and ship inside the app. TypeScript, esbuild and Playwright are used to build and test, and are not part of the game.
