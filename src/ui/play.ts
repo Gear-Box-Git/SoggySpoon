@@ -251,6 +251,7 @@ export class PlayScreen {
     this.paused = true; this.app.snd.duck(true);
   }
   quit(): void { this.keep(); this.close(); this.spec.onQuit(); }
+  hold(): void { this.paused = true; }
   back(): void { if (this.overlay && !this.g.full && !this.g.won) this.close(); else if (this.g.full && this.overlay) this.quit(); else this.pause(); }
   /** Save the tub as it stands. */
   keep(): void {
