@@ -1,23 +1,23 @@
 import type * as THREE from 'three';
 import { canExtra, EXTRA_PRICE, EXTRAS, REFIT_PRICE, REFITS } from '../core/economy.ts';
-import { dayNumber, dayString, EPOCH, FESTIVALS, festivalTubs, inSeason, RUSH, twistFor } from '../core/extras.ts';
 import { ING } from '../core/ingredients.ts';
 import { mainSpec, STOPS, TOTAL_LEVELS, type Mood } from '../core/levels.ts';
 import { RECIPES } from '../core/recipes.ts';
 import { BoatScene, drawFlag } from '../render/boat.ts';
 import { today } from '../save.ts';
-import { longDate, MEDALS, type App } from './app.ts';
+import type { App } from './app.ts';
 import { button, coin, h, pic, svg } from './dom.ts';
+import { OPENS_AFTER, outings, prizes, type Tab } from './modes/outings.ts';
 
 const drops = (m: Mood) => h('span', { class: 'drops ' + m.toLowerCase(), 'aria-label': m }, ...Array.from({ length: m === 'Calm' ? 1 : m === 'Busy' ? 2 : 3 }, () => svg('rinse')));
 declare const VERSION: string;
 
 export class HomeScreen {
   el: HTMLElement; view: BoatScene; private app: App; private sheet: HTMLElement | null = null; private purse = h('b'); private mid = h('div', { class: 'boatspot' });
-  private playB: HTMLButtonElement; private navs: Record<string, HTMLElement> = {}; private lx: number | null = null; private month = ''; private party = 0;
+  private playB: HTMLButtonElement; private navs: Record<string, HTMLElement> = {}; private lx: number | null = null; private party = 0;
   constructor(app: App, open?: string, party = false) {
     this.app = app; const s = app.save;
-    this.view = new BoatScene(app.stop, s.refits, s.wear, app.env(app.stop)); this.view.calm = s.settings.calm;
+    this.view = new BoatScene(app.stop, s.refits, s.wear, app.env(app.stop)); this.view.calm = s.settings.calm; this.view.pin(prizes(s.events));
     this.playB = button('', 'go', () => { app.snd.fx('bell'); if (app.resume()) return; if (app.next > TOTAL_LEVELS) this.open('map'); else app.level(app.next); });
     const nav = (id: string, icon: string, name: string) => (this.navs[id] = button([svg(icon), h('span', {}, name)], 'nav', () => { app.snd.fx('tap'); this.open(id); }));
     this.el = h('div', { class: 'screen home' },
@@ -31,7 +31,10 @@ export class HomeScreen {
     if (open) this.open(open); if (party) this.party = 1;
   }
   get scene(): THREE.Scene { return this.view.scene; } get cam(): THREE.Camera { return this.view.cam; }
-  resize(W: number, H: number): void { this.el.classList.toggle('wide', W > H * 1.05); const m = this.mid.getBoundingClientRect(); this.view.fit(W, H, W / 2, m.top + m.height * 0.56, W); }
+  resize(W: number, H: number): void { this.el.classList.toggle('wide', W > H * 1.05); const m = this.mid.getBoundingClientRect(), y = this.sheet?.dataset.id === 'yard';
+    if (y && this.el.classList.contains('wide')) this.view.fit(W, H, (W - Math.min(W * 0.52, 560)) / 2, H * 0.58, W);
+    else this.view.fit(W, H, W / 2, y ? H * 0.235 : m.top + m.height * 0.6, W);
+  }
   update(dt: number): void { this.view.update(dt); if (this.party > 0 && (this.party -= dt) <= 0) this.finale(); }
   dispose(): void { this.view.dispose(); }
   back(): boolean | void { if (this.sheet) { this.close(); return; } return false; }
@@ -40,17 +43,17 @@ export class HomeScreen {
     this.purse.textContent = String(s.buttons);
     const line = c ? (/^\d+$/.test(c) ? `Carry on with level ${c}` : 'Carry on where you left off') : all ? 'Every tub is empty. Pick a favourite.' : `${STOPS[Math.floor((n - 1) / 20)].name}, level ${n}`;
     this.playB.replaceChildren(h('b', {}, svg('play'), 'Play'), h('small', {}, line, !all && !c ? drops(mainSpec(n, 1).mood) : ''));
-    this.navs.yard.classList.toggle('new', s.refits < 6 && s.buttons >= REFIT_PRICE); this.navs.out.classList.toggle('new', n > 5 && !s.daily[today()]);
+    this.navs.yard.classList.toggle('new', s.refits < 6 && s.buttons >= REFIT_PRICE); this.navs.out.classList.toggle('new', n > OPENS_AFTER && !s.daily[today()]);
   }
-  close(): void { this.sheet?.remove(); this.sheet = null; this.el.classList.remove('covered'); this.fresh(); }
+  close(): void { this.sheet?.remove(); this.sheet = null; this.el.classList.remove('covered'); this.fresh(); this.resize(innerWidth, innerHeight); }
   private panel(id: string, title: string, ...kids: (Node | string)[]): HTMLElement {
     const old = this.sheet?.querySelector('.body')?.scrollTop ?? 0, same = this.sheet?.dataset.id === id; this.sheet?.remove();
     const body = h('div', { class: 'body' }, ...kids);
-    this.sheet = h('div', { class: 'veil low' + (same ? ' still' : '') }, h('div', { class: 'sheet s-' + id }, h('header', {}, h('h2', {}, title), id === 'yard' ? h('div', { class: 'pill' }, coin(), h('b', {}, String(this.app.save.buttons))) : '', button(svg('close'), 'round', () => { this.app.snd.fx('tap'); this.close(); }, 'Close')), body)); this.sheet.dataset.id = id;
+    this.sheet = h('div', { class: 'veil low v-' + id + (same ? ' still' : '') }, h('div', { class: 'sheet s-' + id }, h('header', {}, h('h2', {}, title), id === 'yard' ? h('div', { class: 'pill' }, coin(), h('b', {}, String(this.app.save.buttons))) : '', button(svg('close'), 'round', () => { this.app.snd.fx('tap'); this.close(); }, 'Close')), body)); this.sheet.dataset.id = id;
     this.sheet.addEventListener('click', (e) => { if (e.target === this.sheet) this.close(); });
-    this.el.append(this.sheet); this.el.classList.add('covered'); if (same) body.scrollTop = old; return body;
+    this.el.append(this.sheet); this.el.classList.add('covered'); this.resize(innerWidth, innerHeight); if (same) body.scrollTop = old; return body;
   }
-  open(id: string): void { ({ map: () => this.map(), book: () => this.book(), yard: () => this.yard(), out: () => this.out(), rush: () => this.out('rush'), set: () => this.settings() } as Record<string, () => void>)[id]?.(); }
+  open(id: string): void { ({ map: () => this.map(), book: () => this.book(), yard: () => this.yard(), out: () => this.out('daily'), fest: () => this.out('fest'), rush: () => this.out('rush'), set: () => this.settings() } as Record<string, () => void>)[id]?.(); }
 
   private map(): void {
     const { save, next } = this.app;
@@ -109,20 +112,7 @@ export class HomeScreen {
   private noteT = 0;
   private note(t: string, ms = 2800): void { this.el.querySelector('.note')?.remove(); const n = h('div', { class: 'note', role: 'status' }, t); this.el.append(n); clearTimeout(this.noteT); this.noteT = window.setTimeout(() => n.remove(), ms); }
 
-  private out(at?: string): void {
-    const { save: s, next } = this.app, now = today();
-    if (next <= 5) { this.panel('out', 'Outings', h('div', { class: 'job' }, h('p', {}, 'Daily tubs, festivals and Rush open after level 5. There’s no hurry, and nothing here ever closes.'))); return; }
-    const d0 = Math.max(0, dayNumber(now)), cur = this.month || now.slice(0, 7), first = cur + '-01', pad = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7, len = new Date(Date.UTC(+cur.slice(0, 4), +cur.slice(5), 0)).getUTCDate();
-    const step = (k: number) => { const d = new Date(Date.UTC(+cur.slice(0, 4), +cur.slice(5) - 1 + k, 1)); this.month = d.toISOString().slice(0, 7); this.out(); };
-    const cal = h('div', { class: 'cal' }, ...['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => h('i', {}, x)), ...Array.from({ length: pad }, () => h('span')), ...Array.from({ length: len }, (_, i) => { const day = `${cur}-${String(i + 1).padStart(2, '0')}`, ok = day >= EPOCH && day <= dayString(d0), m = s.daily[day]; const b = button([String(i + 1), m ? svg(m === 2 ? 'star' : 'tick') : ''], 'd' + (m ? ' done' : '') + (day === now ? ' now' : '') + (ok ? '' : ' no'), () => { if (ok) this.app.daily(day); }, longDate(day)); b.disabled = !ok; return b; }));
-    const b = this.panel('out', 'Outings',
-      h('div', { class: 'job' }, h('small', {}, longDate(now)), h('h3', {}, 'Daily tub'), h('p', {}, `${twistFor(now).name}. The same tub for everyone today.`), button([svg(s.daily[now] ? 'tick' : 'play'), s.daily[now] ? 'Done. Play it again' : 'Play today’s tub'], 'big', () => this.app.daily(now)),
-        h('div', { class: 'mon' }, button(svg('back'), 'round sm', () => step(-1), 'Earlier'), h('b', {}, new Date(first + 'T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })), button(svg('back'), 'round sm flip', () => step(1), 'Later')), cal, h('p', { class: 'fine' }, 'Missed one? It waits for you. There’s no streak to lose.')),
-      h('h3', { class: 'sp' }, 'Festivals'), ...[...FESTIVALS].sort((a, c) => +inSeason(c, now) - +inSeason(a, now)).map((f) => { const won = [1, 2, 3].every((n) => s.events[`${f.id} 2026 ${n}`]); return h('div', { class: 'fest', style: `--c:${f.rim}` }, h('div', { class: 'ros' + (won ? ' won' : '') }, svg('star')), h('div', {}, h('h3', {}, f.name, inSeason(f, now) ? h('em', {}, 'On now') : ''), h('p', {}, won ? f.prize + ' won' : f.blurb), h('div', { class: 'tubs' }, ...festivalTubs(f, now).map((t) => button([t.label, s.events[t.key] ? svg(s.events[t.key] === 2 ? 'star' : 'tick') : ''], 'tub' + (s.events[t.key] ? ' done' : ''), () => this.app.festival(f, t)))))); }),
-      h('h3', { class: 'sp', id: 'rush' }, 'Rush mode'), h('p', {}, 'Tubs against the clock, for when you fancy some pressure. The rest of the game has no clock.'),
-      ...STOPS.map((st, i) => { const ok = next > i * 20 + 10; return h('div', { class: 'rr' }, h('b', {}, st.name), h('div', { class: 'tubs' }, ...(ok ? RUSH.filter((t) => t.stop === i).map((t) => button([`${t.n}`, s.rush[t.key] ? h('span', { class: 'md m' + s.rush[t.key], 'aria-label': MEDALS[s.rush[t.key]] }, svg('star')) : ''], 'tub' + (s.rush[t.key] ? ' done' : ''), () => this.app.rush(t))) : [h('span', { class: 'fine' }, `Opens after level ${i * 20 + 10}`)]))); }));
-    if (at) b.querySelector('#' + at)?.scrollIntoView();
-  }
+  private out(tab: Tab): void { outings(this.app, (...a) => this.panel(...a), tab); }
   private settings(): void {
     let sure = false; const w = button('Start the whole game again', 'big pale', () => { if (!sure) { sure = true; w.textContent = 'Really? This clears everything. Tap again.'; w.classList.add('warn'); } else this.app.wipe(); });
     this.panel('set', 'Settings', this.app.toggles(), h('div', { class: 'job' }, h('h3', {}, 'About'), h('p', {}, `The Soggy Spoon ${VERSION}. Free, with no ads, nothing to buy and no connection needed. Your progress stays on this device.`), h('p', { class: 'fine' }, 'Typefaces: Cabin by Impallari Type and Holtwood One SC by Vernon Adams, SIL Open Font License. Drawing: three.js, MIT licence. Everything else was made for this game.')), w);

@@ -31,6 +31,11 @@ const P: Record<string, string> = {
   star: '<path d="M24 4l6 13 14 2-10 10 3 14-13-7-13 7 3-14L4 19l14-2z"/>',
   lock: '<path d="M14 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="currentColor" stroke-width="5"/><rect x="9" y="21" width="30" height="22" rx="5"/>',
   wait: '<path d="M12 6h24M12 42h24M15 6c0 10 18 12 18 18S15 32 15 42M33 6c0 10-18 12-18 18s18 8 18 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  leaf: '<path d="M8 40C4 20 18 6 42 6c1 24-12 38-30 33"/><path d="M8 42L30 18" stroke="#0004" stroke-width="3" stroke-linecap="round"/>',
+  lamp: '<path d="M17 14c0-9 14-9 14 0" fill="none" stroke="currentColor" stroke-width="4"/><path d="M12 14h24l3 6H9z"/><path fill-rule="evenodd" d="M12 22h24v16H12zm12 2c5 5 5 11 0 12-5-1-5-7 0-12z"/><rect x="9" y="39" width="30" height="5" rx="2"/>',
+  order: '<text x="24" y="33" text-anchor="middle" font-family="Cabin" font-weight="700" font-size="25" textLength="42">123</text>',
+  wave: '<path d="M4 18c7-9 13-9 20 0s13 9 20 0M4 34c7-9 13-9 20 0s13 9 20 0" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+  flake: '<path d="M24 5v38M7.500 14.500l33 19M40.500 14.500l-33 19M18 8l6 6 6-6M18 40l6-6 6 6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
   paw: '<ellipse cx="24" cy="31" rx="13" ry="12"/><ellipse cx="9" cy="20" rx="4.5" ry="6"/><ellipse cx="19" cy="11" rx="4.5" ry="7"/><ellipse cx="31" cy="12" rx="4.5" ry="7"/><ellipse cx="40" cy="21" rx="4.5" ry="6"/>',
 };
 export function svg(name: string, cls = ''): HTMLElement { const s = document.createElement('span'); s.className = 'ic ' + cls; s.innerHTML = `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">${P[name]}</svg>`; return s; }

@@ -6,7 +6,8 @@ import { ANIMALS, type Animal } from './animals.ts';
 import { foodGeo } from './food.ts';
 import { Kit, ball, box, cyl, leaf, ring, tube, turned } from './geo.ts';
 import { painted, waterSurface, waterU } from './materials.ts';
-import { LOOKS, backdrop, hatch, plainMat, worktop, type Backdrop, type Look } from './stage.ts';
+import { BROW, FESTS, type Fest } from './festival.ts';
+import { lookOf, backdrop, hatch, plainMat, worktop, type Backdrop, type Look } from './stage.ts';
 import { Puffs } from './puffs.ts';
 import { dishGeo } from './dishes.ts';
 
@@ -42,12 +43,13 @@ export class PlayScene {
   time = 0; private rip = 0; private snowT = 0;
   boardZ = 4.75;
   calm = false;
+  private fest?: Fest;
   private g: Game;
   private ray = new THREE.Raycaster();
 
   constructor(game: Game, look: PlayLook, env: THREE.Texture) {
     this.g = game;
-    const L = (this.look = LOOKS[look.stop]);
+    const L = (this.look = lookOf(look.stop, look.extra)); this.fest = look.extra ? FESTS[look.extra] : undefined;
     this.scene.background = new THREE.Color(L.sky); this.scene.environment = env;
     waterU.uNight.value = L.night;
     this.scene.add(new THREE.HemisphereLight(L.amb, L.ambG, L.ambI));
@@ -59,7 +61,7 @@ export class PlayScene {
     this.scene.add(this.sun, this.sun.target);
     if (L.night) { const p = new THREE.PointLight('#ffc27a', L.night * 60, 18, 1.7); p.position.set(0, 5.5, -1.6); const f = new THREE.PointLight('#ffb676', L.night * 34, 14, 1.7); f.position.set(0, 4.5, 6.5); this.scene.add(p, f); }
 
-    this.scene.add(worktop(L));
+    this.scene.add(worktop(L, look.extra));
     this.stageG.position.set(0, 1.0, -4.15); this.stageG.rotation.x = LEAN;
     this.back = backdrop(look.stop, look.extra);
     this.stageG.add(this.back.group, hatch(look.cabin, '#d8412f', '#f0c04a', look.stripe, L.night > 0, look.stop === 5));
@@ -98,9 +100,10 @@ export class PlayScene {
       m.visible = !!game.tub.inTub[i];
     }
     if (game.tub.leaves.length) {
-      const lg = new Kit().add(leaf(1.9, 0.72, -0.05, 0.03), '#ffffff', { at: [-0.95, 0, 0] }, 0.6).add(tube([[-0.9, 0.03, 0], [0, 0.07, 0], [0.85, 0.05, 0]], 0.03, 0.015, 8, 5), '#c9b79a', {}, 0.7).add(tube([[-0.9, 0.02, 0], [-1.25, 0.05, 0.05]], 0.03, 0.02, 3, 5), '#a98a62', {}, 0.7).build();
+      const petals = this.fest?.petals, bloom = new Kit(); if (petals) { for (let i = 0; i < 5; i++) bloom.add(leaf(0.95, 0.46, -0.12, 0.03), '#ffffff', { rot: [0, i * 1.2566, 0] }, 0.7); bloom.add(ball(0.2, 0.09, 0.2, 10, 8), '#ffdf7a', { at: [0, 0.07, 0] }, 0.6); }
+      const lg = petals ? bloom.build() : new Kit().add(leaf(1.9, 0.72, -0.05, 0.03), '#ffffff', { at: [-0.95, 0, 0] }, 0.6).add(tube([[-0.9, 0.03, 0], [0, 0.07, 0], [0.85, 0.05, 0]], 0.03, 0.015, 8, 5), '#c9b79a', {}, 0.7).add(tube([[-0.9, 0.02, 0], [-1.25, 0.05, 0.05]], 0.03, 0.02, 3, 5), '#a98a62', {}, 0.7).build();
       const mm = plainMat(); this.leaves = new THREE.InstancedMesh(lg, mm, game.tub.leaves.length); this.leaves.castShadow = true;
-      const cs = ['#e8892b', '#d8a733', '#c9552a', '#a8a23a'];
+      const cs = petals ?? ['#e8892b', '#d8a733', '#c9552a', '#a8a23a'];
       game.tub.leaves.forEach((l, i) => this.leaves!.setColorAt(i, new THREE.Color(cs[l.k])));
       this.leaves.frustumCulled = false; this.tubG.add(this.leaves);
     }
@@ -196,13 +199,14 @@ export class PlayScene {
     const kind = dish !== undefined ? RECIPES[dish] : undefined;
     const m = new THREE.Mesh(dishGeo(kind?.kind ?? 'plate', kind?.color ?? '#e9c07a', kind?.items ?? items.map((i) => this.g.tub.types[i])), plainMat());
     m.castShadow = true; m.visible = false; this.scene.add(m);
-    const to = new THREE.Vector3((seat - 1) * 2.45, 1.15, 0.9).applyMatrix4(this.stageG.matrixWorld);
+    const to = new THREE.Vector3((seat - 1) * 2.45, 0.15, 1.0).applyMatrix4(this.stageG.matrixWorld);
     this.bowls.push({ m, t: -0.95, from: c, to });
     const g = this.guests[seat];
     if (g) { g.mode = 'happy'; g.t = -1.5; this.leaving.push(g); this.guests[seat] = null; }
   }
   guestIn(seat: number, who: number, quiet = false, delay = 0): void {
-    const a = ANIMALS[who](); a.scale.setScalar(0.98);
+    const a = ANIMALS[who](); if (this.fest) { const k = new Kit(), [hx, hy, hz, hs] = BROW[who]; this.fest.wear(k, who); const m = new THREE.Mesh(k.build(), plainMat()); m.castShadow = true; m.position.set(hx, hy, hz); m.scale.setScalar(hs); a.add(m); }
+    a.scale.setScalar(0.98);
     const gst: Guest = { a, who, x: (seat - 1) * 2.45, t: quiet ? 1 : -delay, mode: quiet ? 'wait' : 'in', seed: Math.random() * 10 };
     a.position.set(gst.x, -0.75, -0.55); a.visible = quiet; this.stageG.add(a); this.guests[seat] = gst;
   }
@@ -307,6 +311,7 @@ export class PlayScene {
     this.leaving = this.leaving.filter(animate);
     if (this.back.boat) { const b = this.back.boat; if (this.boatT > 0) { this.boatT -= dt; b.position.x = 17 - (this.boatT / 5) * 34; } else b.position.x = -40; }
     if (this.back.snow && !this.calm && (this.snowT -= dt) < 0) { this.snowT = 0.12; this.puffs.burst(p.set((Math.random() - 0.5) * 12, 7, -5 + Math.random() * 3), 1, { color: '#ffffff', up: 0, spread: 0.5, size: 0.07, life: 4, grav: -0.35 }); }
+    const air = this.fest?.air; if (air && !this.calm && (this.snowT -= dt) < 0) { this.snowT = 0.2; const up = air.grav > 0; this.puffs.burst(p.set((Math.random() - 0.5) * 13, up ? 0.5 : 6.5, -5 + Math.random() * 3), 1, { color: air.colors[Math.floor(Math.random() * air.colors.length)], up: up ? 0.25 : 0, spread: 0.7, size: air.size, life: 4.5, grav: air.grav }); }
     this.puffs.update(dt);
   }
   boatT = 0;

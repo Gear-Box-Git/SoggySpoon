@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { play } from '../src/core/bot.ts';
 import { canExtra, canRefit, EXTRA_PRICE, EXTRAS, REFIT_PRICE, REFITS, reward, spare, type Purse } from '../src/core/economy.ts';
-import { dailyLevel, dayNumber, dayString, FESTIVALS, festivalTubs, inSeason, medal } from '../src/core/extras.ts';
+import { dailyLevel, dayNumber, dayString, FESTIVALS, festivalLevel, festivalTubs, firstThree, inSeason, medal, RUSH, rushLevel, rushTime, wonRosette } from '../src/core/extras.ts';
 import { Game } from '../src/core/game.ts';
 import { ING_IDS, INGREDIENTS } from '../src/core/ingredients.ts';
 import { ingredientsFor, mainLevel, mainSpec, STOPS, TOTAL_LEVELS, type Level, type Order } from '../src/core/levels.ts';
@@ -84,7 +84,7 @@ test('after every order served there is always one that fits the spaces left', (
   for (let n = 1; n <= 120; n += 7) {
     const g = new Game(mainLevel(n)); let last = 0;
     for (let k = 0; k < 400 && !g.won; k++) {
-      if (g.full) { g.goBack(); if (r.next() < 0.3) g.goBack(); }
+      if (g.full) { g.goBack(); if (r.next() < 0.3) g.goBack(); last = g.served; }
       const c: number[] = []; for (let i = 0; i < g.tub.n; i++) if (g.tub.inTub[i] && g.heldBy(g.tub.types[i]) < 0) c.push(i);
       g.pick(r.pick(c));
       if (g.served !== last && !g.won) { last = g.served; assert.ok(g.seats.some((s) => s && g.missing(s.order).length <= g.free), `level ${n} jammed after ${g.served}`); }
@@ -120,5 +120,18 @@ test('daily tubs are the same for everyone and never lost', () => {
 test('festivals stay open and gain a tub each year', () => {
   const f = FESTIVALS[1]; assert.equal(festivalTubs(f, '2026-12-26').length, 3); assert.equal(festivalTubs(f, '2027-06-30').length, 3); assert.equal(festivalTubs(f, '2027-07-01').length, 4); assert.equal(festivalTubs(f, '2029-01-01').length, 5);
   assert.ok(inSeason(FESTIVALS[4], '2026-12-26') && inSeason(FESTIVALS[4], '2027-01-03') && !inSeason(FESTIVALS[4], '2027-02-01')); assert.equal(medal(10, 100), 1); assert.equal(medal(20, 100), 2); assert.equal(medal(40, 100), 3);
+});
+test('every festival tub brings its season’s food and its dish of the day', () => {
+  for (const f of FESTIVALS) for (const t of festivalTubs(f, '2030-12-31')) {
+    const l = festivalLevel(f, t), food = new Set(l.orders.flatMap((o) => o.items)); for (const m of f.must) assert.ok(food.has(m), `${t.key} ${m}`);
+    if (t.year === 2026) assert.ok(l.orders.some((o) => o.dish === f.dishes[t.n - 1]), t.key);
+    assert.deepEqual(festivalLevel(f, t), l);
+  }
+});
+test('a rosette needs the first three tubs and nothing else', () => {
+  const f = FESTIVALS[2], e: Record<string, 1> = {}; for (const k of firstThree(f)) { assert.ok(!wonRosette(f, e)); e[k] = 1; } assert.ok(wonRosette(f, e)); assert.ok(!wonRosette(f, { [`${f.id} 2027 1`]: 1, [firstThree(f)[0]]: 1, [firstThree(f)[1]]: 1 }));
+});
+test('Rush leaves time to finish at an easy pace and gets tighter within each stop', () => {
+  RUSH.forEach((t, i) => { const l = rushLevel(t), n = l.orders.flatMap((o) => o.items).length, per = rushTime(t, l) / n; assert.ok(per > 3.3 && per < 6.5, `${t.key} ${per}`); if (t.n > 1) assert.ok(per < rushTime(RUSH[i - 1], rushLevel(RUSH[i - 1])) / rushLevel(RUSH[i - 1]).orders.flatMap((o) => o.items).length); });
 });
 void mainSpec; void ING_IDS;

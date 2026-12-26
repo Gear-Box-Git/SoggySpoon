@@ -88,7 +88,8 @@ export function generate(s: Spec): Level {
     const items: IngredientId[] = [];
     while (items.length < size) {
       // favour kinds that have been used least, so every kind in the tub matters
-      const c = [...kinds].sort((a, b) => (count[a] ?? 0) - (count[b] ?? 0) + (r.next() - 0.5) * 3);
+      // (the noise is drawn before sorting: engines compare in different orders, and a level must be the same everywhere)
+      const c = kinds.map((k) => ({ k, v: (count[k] ?? 0) + (r.next() - 0.5) * 3 })).sort((a, b) => a.v - b.v).map((x) => x.k);
       const p = c[0];
       if (items.length && r.next() < 0.28) items.push(items[0]); else items.push(p);
       count[items[items.length - 1]] = (count[items[items.length - 1]] ?? 0) + 1;

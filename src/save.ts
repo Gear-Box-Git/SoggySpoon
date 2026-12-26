@@ -7,13 +7,17 @@ export interface Save extends Purse {
   daily: Record<string, Mark>; events: Record<string, Mark>; rush: Record<string, number>;
   /** A tub left half finished. */
   current?: { key: string; saved: Saved };
+  /** Daily and festival tubs left half finished, newest last. */
+  half: Record<string, Saved>;
+  /** Fastest time in seconds for each Rush tub. */
+  best: Record<string, number>;
   since: string;
 }
 const KEY = 'soggy-spoon';
 declare global { interface Window { Shelf?: { load(): string; save(s: string): void; buzz(ms: number): void; }; } }
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const fresh = (): Save => ({ v: 1, settings: { music: true, sound: true, buzz: true, calm: false }, done: {}, buttons: 0, refits: 0, extras: [], dishes: [], seen: {}, wear: { hat: '', flag: '', paint: '' }, daily: {}, events: {}, rush: {}, since: today() });
+export const fresh = (): Save => ({ v: 1, settings: { music: true, sound: true, buzz: true, calm: false }, done: {}, buttons: 0, refits: 0, extras: [], dishes: [], seen: {}, wear: { hat: '', flag: '', paint: '' }, daily: {}, events: {}, rush: {}, half: {}, best: {}, since: today() });
 
 function parse(s: string | null | undefined): Save | null {
   if (!s) return null;

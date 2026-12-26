@@ -2,7 +2,7 @@
 // node tools/verify-levels.ts [days]   days = how many daily tubs to check (default 400)
 import { fileURLToPath } from 'node:url';
 import { play } from '../src/core/bot.ts';
-import { dailyLevel, dayString, festivalLevel, FESTIVALS, festivalTubs, RUSH, rushLevel, rushTime } from '../src/core/extras.ts';
+import { dailyLevel, dayString, festivalLevel, FESTIVALS, festivalTubs, medal, RUSH, rushLevel, rushTime } from '../src/core/extras.ts';
 import { mainLevel, TOTAL_LEVELS, type Level } from '../src/core/levels.ts';
 import { shard } from './shard.ts';
 type Job = { kind: 'main' | 'daily' | 'festival' | 'rush'; at: string; runs: number };
@@ -21,13 +21,14 @@ const res = await shard(fileURLToPath(import.meta.url), jobs, (j: Job) => {
   const l = levelOf(j), need = l.orders.reduce((a, o) => a + o.items.length, 0);
   let won = 0, stuck = -1, slow = 0, backs = 0;
   for (let s = 0; s < j.runs; s++) { const r = play(l, { seed: 11 + s * 17 }); if (r.won) won++; else stuck = r.stuckAt ?? -1; backs += r.backs; slow = Math.max(slow, r.picks * 1.45 + r.tilts * 1.6); }
-  const late = j.kind === 'rush' && slow > rushTime(RUSH[+j.at], l) ? Math.round(slow) : 0;
+  // Rush: a practised player (1.45 seconds a pick, 1.6 a tilt) must be able to win gold on every tub.
+  const total = j.kind === 'rush' ? rushTime(RUSH[+j.at], l) : 0, late = total && medal(total - slow, total) < 3 ? Math.round(slow) : 0;
   return { won, stuck, backs, late, need };
 });
 const bad: string[] = [];
 for (const kind of ['main', 'daily', 'festival', 'rush'] as const) {
   let n = 0, ok = 0, backs = 0;
-  jobs.forEach((j, i) => { if (j.kind !== kind) return; n++; backs += res[i].backs; if (res[i].won === j.runs && !res[i].late) ok++; else bad.push(`${kind} ${j.at}: won ${res[i].won}/${j.runs}, stopped after ${res[i].stuck} orders${res[i].late ? ', needs ' + res[i].late + 's' : ''}`); });
+  jobs.forEach((j, i) => { if (j.kind !== kind) return; n++; backs += res[i].backs; if (res[i].won === j.runs && !res[i].late) ok++; else bad.push(`${kind} ${j.at}: won ${res[i].won}/${j.runs}, stopped after ${res[i].stuck} orders${res[i].late ? ', gold out of reach at ' + res[i].late + 's' : ''}`); });
   console.log(`${kind}: ${ok} of ${n} finished with no helpers (went back ${backs} times)`);
 }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
