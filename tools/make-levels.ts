@@ -1,4 +1,5 @@
 // Chooses a seed for each of the 120 levels: the one whose measured difficulty best fits the level's place in the plan.
+// node tools/make-levels.ts [stop 1-6]   With a stop, only that stop's levels are chosen again.
 // Writes src/core/seeds.json. Every seed kept has been finished by the no-helper bot.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +7,7 @@ import { play } from '../src/core/bot.ts';
 import { Game } from '../src/core/game.ts';
 import { generate, mainSpec, TOTAL_LEVELS, type Level } from '../src/core/levels.ts';
 import { Rng } from '../src/core/rng.ts';
+import SEEDS from '../src/core/seeds.json' with { type: 'json' };
 import { shard } from './shard.ts';
 
 /**
@@ -42,10 +44,11 @@ const pick = (n: number) => {
   }
   return best;
 };
-const res = await shard(fileURLToPath(import.meta.url), Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1), pick);
-const bad = res.map((r, i) => (r.seed ? 0 : i + 1)).filter(Boolean);
+const only = +(process.argv[2] ?? 0), from = only ? (only - 1) * 20 : 0;
+const res = await shard(fileURLToPath(import.meta.url), Array.from({ length: only ? 20 : TOTAL_LEVELS }, (_, i) => from + i + 1), pick);
+const bad = res.map((r, i) => (r.seed ? 0 : from + i + 1)).filter(Boolean);
 if (bad.length) { console.error('No finishable seed for levels', bad.join(' ')); process.exit(1); }
-writeFileSync('src/core/seeds.json', JSON.stringify(res.map((r) => r.seed)));
-const by: Record<string, typeof res> = {}; res.forEach((r, i) => (by[`stop ${Math.floor(i / 20) + 1} ${mainSpec(i + 1, 1).mood}`] ??= []).push(r));
+writeFileSync('src/core/seeds.json', JSON.stringify([...SEEDS.slice(0, from), ...res.map((r) => r.seed), ...SEEDS.slice(from + res.length)]));
+const by: Record<string, typeof res> = {}; res.forEach((r, i) => (by[`stop ${Math.floor((from + i) / 20) + 1} ${mainSpec(from + i + 1, 1).mood}`] ??= []).push(r));
 const avg = (v: number[]) => (v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '-');
 for (const [m, v] of Object.entries(by)) console.log(m.padEnd(13), 'full boards for a hasty player:', avg(v.map((r) => r.hard)), ' searches for a careful one:', avg(v.filter((r) => r.hid >= 0).map((r) => r.hid)));

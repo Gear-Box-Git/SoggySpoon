@@ -142,8 +142,11 @@ export function mainSpec(n: number, seed: number): Spec {
       ['egg', 'mushroom', 'beetroot', 'lemon', 'potato'], ['peas', 'tomato', 'potato', 'beetroot', 'egg', 'apple']] as IngredientId[][])[n - 1];
     kinds = pool.length;
   }
+  // Some tunnel levels go dark. The lantern makes those hard enough, so they keep to fewer kinds and simple orders.
+  const unlit = stop === 4 && (mood === 'Soggy' ? k !== 14 : mood === 'Busy' && (k === 11 || k === 15));
+  if (unlit) kinds -= lift;
   // More kinds means fewer of each, so what a customer wants is less often in plain sight.
-  if (n > 5 && lift && stop !== 2 && stop !== 5) { deep = lift * 0.6; count += lift * 3; sinkShare = 0.4; kinds = Math.min(pool.length, kinds + (stop > 2 ? lift + 2 : stop ? lift : 0)); }
+  if (n > 5 && lift && stop !== 2 && stop !== 5 && !unlit) { deep = lift * 0.6; count += lift * 3; sinkShare = 0.4; kinds = Math.min(pool.length, kinds + (stop > 2 ? lift + 2 : stop ? lift : 0)); }
   count = Math.min(60, Math.max(25, count));
   const rules: Rules = {};
   const inStop = stop;
@@ -156,11 +159,11 @@ export function mainSpec(n: number, seed: number): Spec {
   if (mood === 'Soggy') {
     if (inStop === 2) rules.leaves = 8;
     if (inStop === 3) rules.leaves = 26;
-    if (inStop === 4) { if (k === 14) rules.leaves = 20; else rules.dark = true; if (k > 14) rules.seq = true; }
+    if (inStop === 4) { if (unlit) rules.dark = true; else { rules.leaves = 20; rules.seq = true; } }
     if (inStop === 5 && k > 14) rules.seq = true;
   } else if (mood === 'Busy' && k > 5) {
     if (inStop === 3) rules.leaves = 18;
-    if (inStop === 4) { if (k % 4 === 3) rules.dark = true; else rules.leaves = 14; }
+    if (inStop === 4) { if (unlit) rules.dark = true; else rules.leaves = 14; }
   }
   const dishes = RECIPES.filter((r) => r.stop < stop || (r.stop === stop && r.from <= k)).map((r) => r.id);
   return { id: String(n), seed, count, kinds, mood, rules, pool, must, dish: DISH_AT(stop, k), dishes, sinkShare, deep, twos: mood === 'Calm' ? 0.5 : mood === 'Busy' ? 0.35 : 0.2 };
