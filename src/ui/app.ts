@@ -1,21 +1,21 @@
 import * as THREE from 'three';
 import { Sound } from '../audio/audio.ts';
 import { reward, REFITS, REFIT_PRICE, type Mark } from '../core/economy.ts';
-import { dailyLevel, FESTIVALS, festivalLevel, medal, rushLevel, rushTime, twistFor, type Festival, type FestivalTub, type RushTub } from '../core/extras.ts';
-import type { Game, Refits } from '../core/game.ts';
+import type { Festival, FestivalTub, RushTub } from '../core/extras.ts';
+import { fingerprint, type Game, type Refits } from '../core/game.ts';
 import { INGREDIENTS } from '../core/ingredients.ts';
 import { mainLevel, NEW_AT, STOPS, TOTAL_LEVELS } from '../core/levels.ts';
 import { RECIPES } from '../core/recipes.ts';
 import { cabinColour } from '../render/boat.ts';
 import { makeEnv } from '../render/env.ts';
-import { fresh, load, store, today, type Save } from '../save.ts';
+import { fresh, load, store, type Save } from '../save.ts';
 import { button, coin, h, pic, svg } from './dom.ts';
 import { HomeScreen } from './home.ts';
+import { playDaily, playFestival, playRush } from './modes/outings.ts';
 import { PlayScreen, type PlaySpec } from './play.ts';
 
 export interface Screen { el: HTMLElement; scene?: THREE.Scene; cam?: THREE.Camera; resize?(W: number, H: number): void; update?(dt: number): void; dispose?(): void; back?(): boolean | void; keep?(): void; }
 export const TUNES = ['wharf', 'bend', 'lock', 'kiln', 'tunnel', 'frost'];
-export const MEDALS = ['', 'Bronze', 'Silver', 'Gold'];
 export const longDate = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 export class App {
@@ -66,14 +66,16 @@ export class App {
 
   // ---- places --------------------------------------------------------------------
   home(sheet?: string, party = false): void { this.go(new HomeScreen(this, sheet, party)); }
-  private start(spec: Omit<PlaySpec, 'refits' | 'saved'>, again: () => void): void {
+  start(spec: Omit<PlaySpec, 'refits' | 'saved'>, again: () => void): void {
     this.again = again;
-    const c = this.save.current, saved = c && c.key === spec.key ? c.saved : undefined;
+    const c = this.save.current, was = spec.visiting ? this.save.half[spec.key] : c && c.key === spec.key ? c.saved : undefined;
+    // A tub saved before an update changed its contents starts afresh.
+    const saved = was && was.orders === fingerprint(spec.level) ? was : undefined;
     let s: PlayScreen;
-    try { s = new PlayScreen(this, { ...spec, refits: this.refits, saved }); } catch { this.save.current = undefined; s = new PlayScreen(this, { ...spec, refits: this.refits }); }
+    try { s = new PlayScreen(this, { ...spec, refits: this.refits, saved }); } catch { if (spec.visiting) delete this.save.half[spec.key]; else this.save.current = undefined; s = new PlayScreen(this, { ...spec, refits: this.refits }); }
     this.go(s);
   }
-  private lookFor(stop: number) { const p = this.save.wear.paint, r = this.save.refits; return { stop, cabin: r || p ? cabinColour(r, p) : '#6f857a', stripe: '#d8412f' }; }
+  lookFor(stop: number) { const p = this.save.wear.paint, r = this.save.refits; return { stop, cabin: r || p ? cabinColour(r, p) : '#6f857a', stripe: '#d8412f' }; }
   level(n: number): void {
     const stop = Math.floor((n - 1) / 20), k = ((n - 1) % 20) + 1, L = mainLevel(n), first = k === 1 && !this.save.seen['s' + stop];
     this.start({ key: String(n), level: L, title: STOPS[stop].name, sub: 'Level ' + n, look: this.lookFor(stop), tune: TUNES[stop], onWin: (g, s) => this.won(n, g, s), onQuit: () => this.home() }, () => this.level(n));
@@ -98,34 +100,14 @@ export class App {
       last || left ? '' : button('Back to the boat', 'big pale', () => this.home()));
   }
   private found(s: PlayScreen): Node[] { return s.newDishes.slice(0, 3).map((d) => h('div', { class: 'found' }, pic('dish' + d), h('div', {}, h('small', {}, 'New in Dabs’s cookbook'), h('b', {}, RECIPES[d].name)))); }
-  private mark(o: Record<string, Mark>, k: string, clean: boolean): void { o[k] = clean || o[k] === 2 ? 2 : 1; this.save.current = undefined; this.keep(); }
-  daily(date: string): void {
-    const t = twistFor(date);
-    this.start({ key: 'day ' + date, level: dailyLevel(date), title: 'Daily tub', sub: longDate(date), look: this.lookFor(t.stop), tune: TUNES[t.stop], onQuit: () => this.home('out'), onWin: (g, s) => {
-      this.mark(this.save.daily, date, !g.cleanLost); this.snd.fx('win');
-      s.show(h('div', { class: 'cheer' }, pic('face5')), h('h2', {}, date === today() ? 'That’s today done' : 'Caught up'), h('p', {}, `${t.name}, ${longDate(date)}.${g.cleanLost ? '' : ' No rinse and no going back, too.'}`), ...this.found(s), button('More daily tubs', 'big', () => this.home('out')), button('Back to the boat', 'big pale', () => this.home()));
-    } }, () => this.daily(date));
-  }
-  festival(f: Festival, t: FestivalTub): void {
-    this.start({ key: t.key, level: festivalLevel(f, t), title: f.name, sub: t.label, look: { ...this.lookFor(f.stop), extra: f.extra, tubRim: f.rim, stripe: f.stripe }, tune: 'fest', onQuit: () => this.home('out'), onWin: (g, s) => {
-      this.mark(this.save.events, t.key, !g.cleanLost); this.snd.fx('win'); const all = [1, 2, 3].every((n) => this.save.events[`${f.id} 2026 ${n}`]);
-      s.show(h('div', { class: 'cheer' }, pic('face5')), h('h2', {}, f.name), h('p', {}, all ? `All three tubs done. The ${f.prize.toLowerCase()} is pinned up in the cabin.` : 'One more tub emptied. Finish the first three to win the rosette.'), ...this.found(s), button('More outings', 'big', () => this.home('out')), button('Back to the boat', 'big pale', () => this.home()));
-    } }, () => this.festival(f, t));
-  }
-  rush(t: RushTub): void {
-    const l = rushLevel(t), clock = rushTime(t, l);
-    this.start({ key: t.key, level: l, title: 'Rush', sub: `${STOPS[t.stop].name} ${t.n}`, look: this.lookFor(t.stop), tune: TUNES[t.stop], clock, onQuit: () => this.home('rush'), onWin: (_g, s) => {
-      const m = medal(s.timeLeft, clock), best = this.save.rush[t.key] ?? 0; this.save.rush[t.key] = Math.max(best, m); this.keep(); this.snd.fx('win');
-      s.show(h('div', { class: 'medal m' + m }, svg('star')), h('h2', {}, MEDALS[m]), h('p', {}, `${Math.ceil(s.timeLeft)} seconds to spare.${m < 3 ? ` ${MEDALS[m + 1]} needs ${Math.ceil(clock * (m === 1 ? 0.2 : 0.4))}.` : ''}`), ...this.found(s), button('More Rush tubs', 'big', () => this.home('rush')), button('Play it again', 'big yel', () => this.rush(t)), button('Back to the boat', 'big pale', () => this.home()));
-    } }, () => this.rush(t));
-  }
-  /** Carry on with a tub left half full, whatever kind it was. */
+  daily(date: string): void { playDaily(this, date); }
+  festival(f: Festival, t: FestivalTub): void { playFestival(this, f, t); }
+  rush(t: RushTub): void { playRush(this, t); }
+  /** Carry on with a main level left half full. Unfinished outings wait in the outings sheet. */
   resume(): boolean {
     const k = this.save.current?.key; if (!k) return false;
-    if (/^\d+$/.test(k)) { if (!this.open(+k)) return false; this.level(+k); return true; }
-    if (k.startsWith('day ')) { this.daily(k.slice(4)); return true; }
-    const f = FESTIVALS.find((x) => k.startsWith(x.id + ' ')); if (f) { const [, y, n] = k.split(' '); this.festival(f, { key: k, year: +y, n: +n, label: +y > 2026 ? y : 'Tub ' + n }); return true; }
-    return false;
+    if (!/^\d+$/.test(k) || !this.open(+k)) { this.save.current = undefined; return false; }
+    this.level(+k); return true;
   }
   toggles(): HTMLElement {
     const S = this.save.settings, t = (k: keyof typeof S, name: string, on?: () => void) => { const b = button([h('span', {}, name), h('i')], 'tog' + (S[k] ? ' on' : ''), () => { S[k] = !S[k]; b.classList.toggle('on', S[k]); b.setAttribute('aria-pressed', String(S[k])); on?.(); this.keep(); this.snd.fx('tap'); }); b.setAttribute('aria-pressed', String(S[k])); return b; };
