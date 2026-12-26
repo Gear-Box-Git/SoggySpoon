@@ -84,7 +84,7 @@ test('after every order served there is always one that fits the spaces left', (
   for (let n = 1; n <= 120; n += 7) {
     const g = new Game(mainLevel(n)); let last = 0;
     for (let k = 0; k < 400 && !g.won; k++) {
-      if (g.full) { g.goBack(); if (r.next() < 0.3) g.goBack(); }
+      if (g.full) { g.goBack(); if (r.next() < 0.3) g.goBack(); last = g.served; }
       const c: number[] = []; for (let i = 0; i < g.tub.n; i++) if (g.tub.inTub[i] && g.heldBy(g.tub.types[i]) < 0) c.push(i);
       g.pick(r.pick(c));
       if (g.served !== last && !g.won) { last = g.served; assert.ok(g.seats.some((s) => s && g.missing(s.order).length <= g.free), `level ${n} jammed after ${g.served}`); }
