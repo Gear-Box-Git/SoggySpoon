@@ -13,6 +13,8 @@ export type Tab = 'daily' | 'fest' | 'rush';
 export const MEDALS = ['', 'Bronze', 'Silver', 'Gold'];
 /** Outings open once the first lessons are over. */
 export const OPENS_AFTER = 5;
+/** Festivals whose rosette has been won. */
+export const prizes = (events: Record<string, unknown>): string[] => FESTIVALS.filter((f) => wonRosette(f, events)).map((f) => f.id);
 export const rushOpen = (stop: number, next: number) => next > stop * 20 + 10;
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

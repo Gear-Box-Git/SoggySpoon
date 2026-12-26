@@ -6,6 +6,7 @@ import { foodGeo } from './food.ts';
 import { Kit, ball, box, cyl, mix, ring, tube, turned } from './geo.ts';
 import { painted, waterU } from './materials.ts';
 import { Puffs } from './puffs.ts';
+import { rosetteRow } from './rosette.ts';
 import { LOOKS, backdrop, flower, plainMat } from './stage.ts';
 
 export interface Wear { hat: string; flag: string; paint: string; }
@@ -65,9 +66,12 @@ export class BoatScene {
     this.scene.add(this.boat, this.puffs.mesh);
     this.build(refits, wear);
   }
+  private prizes: string[] = [];
+  /** Pin the festival rosettes won along the front of the counter. */
+  pin(won: string[]): void { this.prizes = won; if (won.length) { const m = rosetteRow(won); m.position.set(1.2, 1.79, 1.33); this.boat.add(m); } }
   /** Rebuild the boat with this many refits done. */
   build(refits: number, wear: Wear): void {
-    this.refits = refits; this.boat.clear(); this.bunt = [];
+    this.refits = refits; this.boat.clear(); this.bunt = []; this.pin(this.prizes);
     const has = (n: number) => refits >= n, k = new Kit(), glow = has(2) ? 0.75 : 0;
     const paint = EXTRAS.find((e) => e.id === wear.paint), cab = cabinColour(refits, wear.paint), trim = has(1) ? (paint?.b ?? '#d2261b') : '#8f7269', roof = has(1) ? (paint ? mix(paint.b!, '#fff3d0', 0.25).getStyle() : '#f0c23f') : '#cfc9b4';
     const hull = has(1) ? '#15243c' : '#34424a', post = has(1) ? '#f0c23f' : '#c9bfa6';

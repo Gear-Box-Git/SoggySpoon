@@ -7,7 +7,7 @@ import { BoatScene, drawFlag } from '../render/boat.ts';
 import { today } from '../save.ts';
 import type { App } from './app.ts';
 import { button, coin, h, pic, svg } from './dom.ts';
-import { OPENS_AFTER, outings, type Tab } from './modes/outings.ts';
+import { OPENS_AFTER, outings, prizes, type Tab } from './modes/outings.ts';
 
 const drops = (m: Mood) => h('span', { class: 'drops ' + m.toLowerCase(), 'aria-label': m }, ...Array.from({ length: m === 'Calm' ? 1 : m === 'Busy' ? 2 : 3 }, () => svg('rinse')));
 declare const VERSION: string;
@@ -17,7 +17,7 @@ export class HomeScreen {
   private playB: HTMLButtonElement; private navs: Record<string, HTMLElement> = {}; private lx: number | null = null; private party = 0;
   constructor(app: App, open?: string, party = false) {
     this.app = app; const s = app.save;
-    this.view = new BoatScene(app.stop, s.refits, s.wear, app.env(app.stop)); this.view.calm = s.settings.calm;
+    this.view = new BoatScene(app.stop, s.refits, s.wear, app.env(app.stop)); this.view.calm = s.settings.calm; this.view.pin(prizes(s.events));
     this.playB = button('', 'go', () => { app.snd.fx('bell'); if (app.resume()) return; if (app.next > TOTAL_LEVELS) this.open('map'); else app.level(app.next); });
     const nav = (id: string, icon: string, name: string) => (this.navs[id] = button([svg(icon), h('span', {}, name)], 'nav', () => { app.snd.fx('tap'); this.open(id); }));
     this.el = h('div', { class: 'screen home' },
