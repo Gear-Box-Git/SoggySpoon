@@ -1,5 +1,5 @@
 // Plays the whole game through its real screens: every level, by touch events at screen positions, buying each refit
-// from the boatyard as soon as it can. Six phones run at once, one per stop, each starting where the last one ends.
+// from the boatyard as soon as it can, plus a dozen outings. Six phones run at once, one per stop, each starting where the last one ends.
 // node tools/playthrough.mjs [stop 1-6]
 import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -57,7 +57,17 @@ const runStop = async (s) => {
   if (refits !== s + 1) bad.push(`stop ${s + 1} ended with ${refits} refits`); if (o.errors.length) bad.push(...o.errors);
   await o.close(); return { log, bad };
 };
-const only = +process.argv[2], stops = only ? [only - 1] : [0, 1, 2, 3, 4, 5], all = await Promise.all(stops.map(runStop));
+// Outings: a week of daily tubs and the first tub of every festival, on a small phone.
+const runOutings = async () => {
+  const bad = [], log = [], save = { v: 1, done: Object.fromEntries(Array.from({ length: 120 }, (_, i) => [i + 1, 1])), refits: 6, buttons: 5, seen: {}, settings: { calm: false } };
+  const o = await open({ w: 360, h: 640, dpr: 1, init: `localStorage.setItem('soggy-spoon',${JSON.stringify(JSON.stringify(save))});window.hold=true` });
+  await o.page.waitForFunction('window.app&&app.cur'); await o.page.evaluate(inPage);
+  const tubs = [...Array.from({ length: 7 }, (_, i) => `app.daily('2026-12-${20 + i}')`), ...[0, 1, 2, 3, 4].map((f) => `app.festival(FESTIVALS[${f}],festivalTubs(FESTIVALS[${f}],'2026-12-26')[0])`)];
+  for (const t of tubs) { await o.page.evaluate(`void ${t}`); const r = await o.page.evaluate('playLevel()'); log.push(r); if (!r.won) bad.push(t + ' not finished'); if (r.bank !== 5) bad.push(t + ' changed the buttons'); }
+  if (o.errors.length) bad.push(...o.errors);
+  await o.close(); console.log(`outings: ${log.filter((r) => r.won).length}/${tubs.length} tubs${bad.length ? '\n  ' + bad.join('\n  ') : ''}`); return bad.length;
+};
+const only = +process.argv[2], stops = only ? [only - 1] : [0, 1, 2, 3, 4, 5], [all, outBad] = await Promise.all([Promise.all(stops.map(runStop)), only ? 0 : runOutings()]);
 all.forEach((r, i) => { const L = r.log, sum = (k) => L.reduce((a, x) => a + x[k], 0); console.log(`stop ${stops[i] + 1}: ${L.filter((x) => x.won).length}/20 levels, ${sum('taps')} picks, ${sum('missed')} taps that didn't land, ${sum('tilts')} tilts, ${sum('fulls')} full boards${r.bad.length ? '\n  ' + r.bad.join('\n  ') : ''}`); });
 writeFileSync('shots/playthrough.json', JSON.stringify(all));
-if (all.some((r) => r.bad.length)) process.exit(1);
+if (outBad || all.some((r) => r.bad.length)) process.exit(1);
