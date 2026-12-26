@@ -140,7 +140,7 @@ export class Game {
     const tub = this.tub;
     const wy = tub.water, tt = (wy - o.y) / d.y, sx = o.x + d.x * tt, sz = o.z + d.z * tt;
     const inWater = Math.hypot(sx, sz) < 3.1;
-    if (this.level.rules.dark && inWater && Math.hypot(sx - this.light.x, sz - this.light.z) > this.lightR) { this.moveLight(sx, sz); return; }
+    if (this.level.rules.dark && inWater && Math.hypot(sx - this.light.x, sz - this.light.z) > this.lightR && !this.litAt(o, d)) { this.moveLight(sx, sz); return; }
     if (tub.ice.length && wy > 0.5 && inWater) {
       const c = tub.iceCellAt(sx, sz);
       if (c >= 0 && tub.ice[c].hp > 0) { this.crack(c); return; }
@@ -160,6 +160,8 @@ export class Game {
     if (this.level.rules.dark && !this.lit(i)) return false;
     return this.tub.visible(i) >= CLEAR;
   }
+  /** Is the finger on food the lantern already shows? Then it means the food, not the light. */
+  litAt(o: Vec3, d: Vec3): boolean { const i = this.tub.hit(o, d); return i >= 0 && this.lit(i); }
   lit(i: number): boolean {
     const [x, z] = this.tub.surfacePoint(this.tub.px[i], this.tub.py[i], this.tub.pz[i]);
     return Math.hypot(x - this.light.x, z - this.light.z) < this.lightR;
@@ -202,6 +204,7 @@ export class Game {
       for (const k of slots) this.board[k] = -1;
       if (this.ladleWait > 0 && --this.ladleWait === 0) this.events.push({ t: 'ladleReady' });
       if (this.drained > 0 && --this.drained === 0) { this.tub.waterTarget = TUB.waterY; this.events.push({ t: 'refill' }); }
+      if (this.level.rules.leaves) this.tub.thin(this.leafShare());
       if (this.level.rules.refreeze) this.refreeze();
       this.seat(s);
       this.hist.push(this.snap());
@@ -209,6 +212,7 @@ export class Game {
     if (this.served === this.total) { this.won = true; this.events.push({ t: 'win' }); return; }
     if (this.free === 0) { this.full = true; this.events.push({ t: 'full' }); }
   }
+  private leafShare(): number { return Math.ceil((this.level.rules.leaves ?? 0) * Math.min(1, 0.15 + 1.1 * (1 - this.served / this.total))); }
   private refreeze(): void {
     const open = this.tub.ice.map((c, i) => [c, i] as const).filter(([c]) => c.hp === 0 && !(this.refits.stove && Math.hypot(c.x - 0.5, c.z - 0.9) < 1.15));
     if (open.length < 4) return;
@@ -312,6 +316,7 @@ export class Game {
   private load(s: Saved): void {
     this.hist = s.hist;
     this.restore(s);
+    if (this.level.rules.leaves) this.tub.thin(this.leafShare());
     const t = this.tub;
     for (let i = 0; i < t.n; i++) {
       const o = i * 7, p = s.pos;

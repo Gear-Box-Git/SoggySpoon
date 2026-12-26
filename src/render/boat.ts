@@ -6,6 +6,7 @@ import { foodGeo } from './food.ts';
 import { Kit, ball, box, cyl, mix, ring, tube, turned } from './geo.ts';
 import { painted, waterU } from './materials.ts';
 import { Puffs } from './puffs.ts';
+import { rosetteRow } from './rosette.ts';
 import { LOOKS, backdrop, flower, plainMat } from './stage.ts';
 
 export interface Wear { hat: string; flag: string; paint: string; }
@@ -57,13 +58,20 @@ export class BoatScene {
     for (let i = 0; i < 30; i++) k.add(box(1.5, 0.22, 0.5, 0.06), i % 2 ? '#e9dcc2' : '#dfd0b2', { at: [-22 + i * 1.55, 0.33, 2.95] }, 0.8);
     k.add(box(90, 1, 14, 0.2), L.ground, { at: [0, -0.12, 13] }, 0.95);
     if (stop !== 5 && stop !== 4) for (let i = 0; i < 26; i++) flower(k, -11 + ((i * 3.77) % 22), 0.55, 6.6 + ((i * 1.31) % 5), 0.13, ['#e0503a', '#fff6e8', '#f3a0b5', '#f2c53d'][i % 4]);
+    // the near verge: tussocks, stones and a mooring post, so tall screens have something to look at
+    if (stop !== 4) for (let i = 0; i < 34; i++) { const x = -9 + ((i * 5.17) % 18), z = 6.7 + ((i * 2.39) % 8.5), c = stop === 5 ? '#ffffff' : L.leaf[i % 3]; for (let j = 0; j < 4; j++) k.add(new THREE.ConeGeometry(0.07, 0.42 + (j % 2) * 0.16, 5), c, { at: [x + (j - 1.5) * 0.12, 0.52, z + (j % 2) * 0.1], rot: [0, 0, (1.5 - j) * 0.28] }, 0.9); }
+    for (const [x, z, r] of [[-4.4, 8.6, 0.42], [-3.7, 8.9, 0.28], [4.9, 9.6, 0.5], [2.4, 11.6, 0.34], [-1.6, 12.4, 0.4]]) k.add(ball(r, r * 0.62, r * 0.8, 14, 10), stop === 5 ? '#eef4f8' : '#b9b3a6', { at: [x, 0.42, z] }, 0.95);
+    for (const x of [-6.6, 5.4]) { k.add(cyl(0.17, 0.2, 0.8, 14), '#3a3f45', { at: [x, 0.7, 3.4] }, 0.5); k.add(ball(0.22, 0.12, 0.22, 14, 8), '#f4f0e4', { at: [x, 1.12, 3.4] }, 0.5); k.add(ring(0.24, 0.05, 20, 8).rotateX(Math.PI / 2), '#e6d5ae', { at: [x, 0.62, 3.4] }, 0.9); }
     const m = new THREE.Mesh(k.build(), plainMat()); m.receiveShadow = true; this.scene.add(m);
     this.scene.add(this.boat, this.puffs.mesh);
     this.build(refits, wear);
   }
+  private prizes: string[] = [];
+  /** Pin the festival rosettes won along the front of the counter. */
+  pin(won: string[]): void { this.prizes = won; if (won.length) { const m = rosetteRow(won); m.position.set(1.2, 1.79, 1.33); this.boat.add(m); } }
   /** Rebuild the boat with this many refits done. */
   build(refits: number, wear: Wear): void {
-    this.refits = refits; this.boat.clear(); this.bunt = [];
+    this.refits = refits; this.boat.clear(); this.bunt = []; this.pin(this.prizes);
     const has = (n: number) => refits >= n, k = new Kit(), glow = has(2) ? 0.75 : 0;
     const paint = EXTRAS.find((e) => e.id === wear.paint), cab = cabinColour(refits, wear.paint), trim = has(1) ? (paint?.b ?? '#d2261b') : '#8f7269', roof = has(1) ? (paint ? mix(paint.b!, '#fff3d0', 0.25).getStyle() : '#f0c23f') : '#cfc9b4';
     const hull = has(1) ? '#15243c' : '#34424a', post = has(1) ? '#f0c23f' : '#c9bfa6';
@@ -72,7 +80,7 @@ export class BoatScene {
     const W0 = -5.4, W1 = 4.4, H0 = -0.4, H1 = 2.8, y = 2.5;
     k.add(box(H0 - W0, 2.35, 2.5, 0.06), cab, { at: [(W0 + H0) / 2, y, 0] }, 0.35); k.add(box(W1 - H1, 2.35, 2.5, 0.06), cab, { at: [(W1 + H1) / 2, y, 0] }, 0.35);
     k.add(box(H1 - H0 + 0.1, 0.85, 2.5, 0.04), cab, { at: [(H0 + H1) / 2, 1.72, 0] }, 0.35); k.add(box(H1 - H0 + 0.1, 1.7, 0.2), has(2) ? '#6b4a34' : '#3a3330', { at: [(H0 + H1) / 2, 2.8, -1.1] }, 0.9);
-    const lite = mix(cab, '#ffffff', 0.12).getStyle();
+    const lite = mix(cab, '#ffffff', has(1) ? 0.045 : 0.12).getStyle();
     k.add(box(4.35, 1.7, 0.08, 0.05), lite, { at: [-2.9, 2.5, 1.25] }, 0.35); k.add(box(1.3, 1.7, 0.08, 0.05), lite, { at: [3.6, 2.5, 1.25] }, 0.35);
     k.add(box(W1 - W0 + 0.7, 0.24, 3.1, 0.09), roof, { at: [(W0 + W1) / 2, 3.78, 0] }, 0.3);
     for (const x of [H0, H1]) k.add(box(0.18, 1.75, 0.18, 0.05), post, { at: [x, 2.85, 1.25] }, 0.4);
@@ -87,7 +95,7 @@ export class BoatScene {
     if (has(2)) { for (let i = 0; i < 8; i++) { const x = W0 + 0.35 + i * 1.32; if (has(3) && x > H0 - 0.6 && x < H1 + 0.6) continue; k.add(cyl(0.015, 0.015, 0.2, 5), '#2a2420', { at: [x, 3.6, 1.42] }, 0.6); k.add(ball(0.13, 0.16, 0.13, 14, 10), '#ffdf9a', { at: [x, 3.42, 1.42] }, 0.3, 1); } for (const x of [H0 + 0.5, H1 - 0.5]) k.add(ball(0.13, 0.17, 0.13, 14, 10), '#ffe6ac', { at: [x, 3.3, 0.9] }, 0.3, 1.1); }
     if (has(3)) {
       const n = 9, w = (H1 - H0 + 0.7) / n; for (let i = 0; i < n; i++) { const x = H0 - 0.35 + w * (i + 0.5), c = i % 2 ? '#fbf8ef' : trim; k.add(box(w * 0.99, 0.07, 1.05, 0.03), c, { at: [x, 3.6, 1.72], rot: [0.42, 0, 0] }, 0.8); k.add(cyl(w / 2, w / 2, 0.06, 18).rotateX(Math.PI / 2), c, { at: [x, 3.36, 2.2] }, 0.8); }
-      k.add(box(0.5, 0.08, 0.08, 0.02), '#e3ab2c', { at: [H1 + 0.42, 3.1, 1.45] }, 0.2); k.add(turned([[0.26, 0], [0.24, 0.05], [0.16, 0.22], [0.1, 0.33], [0, 0.35]], 20), '#f0b92e', { at: [H1 + 0.5, 2.72, 1.55] }, 0.12); k.add(ball(0.06), '#c98f1c', { at: [H1 + 0.5, 2.68, 1.55] }, 0.2); k.add(tube([[H1 + 0.5, 2.68, 1.55], [H1 + 0.52, 2.4, 1.58]], 0.02, 0.03, 4, 6), '#fbf0d5', {}, 0.8);
+      const bx = W1 + 0.1, by = 0.38; k.add(box(0.08, 0.08, 0.5, 0.02), '#e3ab2c', { at: [bx, 3.1 + by, 1.45] }, 0.2); k.add(turned([[0.26, 0], [0.24, 0.05], [0.16, 0.22], [0.1, 0.33], [0, 0.35]], 20), '#f0b92e', { at: [bx, 2.72 + by, 1.65] }, 0.12); k.add(ball(0.06), '#c98f1c', { at: [bx, 2.68 + by, 1.65] }, 0.2); k.add(tube([[bx, 2.68 + by, 1.65], [bx + 0.02, 2.4 + by, 1.68]], 0.02, 0.03, 4, 6), '#fbf0d5', {}, 0.8);
     }
     if (has(4)) {
       for (const x of [-5.6, -3.2, -0.8, 1.6, 4]) { k.add(tube([[x, 1.25, 1.85], [x, 0.9, 1.98]], 0.03, 0.03, 3, 6), '#e6d5ae', {}, 0.9); k.add(ball(0.21, 0.4, 0.2, 16, 14), (p) => (Math.sin(p.y * 38) > 0 ? '#e8d6ab' : '#c9b27f'), { at: [x, 0.56, 1.98] }, 0.95); }
@@ -115,9 +123,9 @@ export class BoatScene {
     this.dabs = mole(); const ht = hat((wear.hat ? wear.hat.slice(4) : 'souwester') as HatId); ht.position.set(0, 1.74, 0.04); ht.rotation.x = -0.06; this.dabs.add(ht);
     this.dabs.position.set(0.55, 1.35, 0.55); this.dabs.scale.setScalar(0.82); this.boat.add(this.dabs);
     if (wear.flag) {
-      const p = new THREE.Mesh(new Kit().add(cyl(0.05, 0.06, 2.6, 10), '#d49a28', { at: [0, 1.3, 0] }, 0.25).add(ball(0.1), '#f0c23f', { at: [0, 2.65, 0] }, 0.2).build(), plainMat()); p.position.set(-6.4, 1.4, 0); p.castShadow = true; this.boat.add(p);
+      const p = new THREE.Mesh(new Kit().add(cyl(0.05, 0.06, 2.6, 10), '#d49a28', { at: [0, 1.3, 0] }, 0.25).add(ball(0.1), '#f0c23f', { at: [0, 2.65, 0] }, 0.2).build(), plainMat()); p.position.set(-0.55, 3.85, -0.9); p.castShadow = true; this.boat.add(p);
       const g = new THREE.PlaneGeometry(1.7, 1.1, 14, 4).translate(0.85, 0, 0), t = sheet(384, 248, (c) => drawFlag(c, wear.flag, 384, 248));
-      this.flagM = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9 })); this.flagM.position.set(-6.36, 3.4, 0); this.flagM.castShadow = true; this.flagM.userData.base = Float32Array.from(g.attributes.position.array); this.boat.add(this.flagM);
+      this.flagM = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9 })); this.flagM.position.set(-0.51, 5.85, -0.9); this.flagM.castShadow = true; this.flagM.userData.base = Float32Array.from(g.attributes.position.array); this.boat.add(this.flagM);
     } else this.flagM = undefined;
     if (has(6)) {
       const cs = ['#d8412f', '#ffffff', '#2a6fc4', '#f2c53d'], a = new THREE.Vector3(-5.3, 5.95, -0.1), b = new THREE.Vector3(5.6, 5.55, -0.1), tri = new Kit(), line: [number, number, number][] = [];
@@ -135,7 +143,7 @@ export class BoatScene {
   /** Sparkle and dust as a refit goes on. */
   celebrate(): void { this.cheer = 2.2; for (let i = 0; i < 7; i++) this.puffs.burst(new THREE.Vector3(-5 + i * 1.7, 2 + (i % 2) * 1.6, 1.8), 12, { color: ['#ffffff', '#ffd23e', '#ffe9b0'][i % 3], up: 3, spread: 2.2, size: 0.17, life: 1.1, grav: -5 }); }
   fit(W: number, H: number, cx: number, cy: number, w: number): void {
-    this.wide = W / H; const half = this.wide > 1.1 ? 8.8 : this.wide > 0.68 ? 7.6 : 5.7;
+    this.wide = W / H; const half = this.wide > 1.1 ? 8.8 : this.wide > 0.68 ? 7.6 : 5.35;
     this.cam.fov = 24; this.cam.aspect = W / H; const D = (half / Math.tan((12 * Math.PI) / 180)) / this.cam.aspect * (W / w), e = 0.2;
     this.cam.position.set(0, 2 + Math.sin(e) * D, Math.cos(e) * D); this.cam.lookAt(0, 2, 0); this.cam.far = D + 90; this.cam.near = Math.max(1, D - 25);
     const f = this.scene.fog as THREE.Fog; f.near = D + 14; f.far = D + 55;
