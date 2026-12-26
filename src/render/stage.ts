@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Kit, ball, blob, box, cyl, leaf, mix, ring, tube, turned, wob } from './geo.ts';
+import { FESTS } from './festival.ts';
 import { painted } from './materials.ts';
 
 export interface Look {
@@ -14,6 +15,9 @@ export const LOOKS: Look[] = [
   { ground: '#6b625e', ground2: '#5a5350', canal: '#2f5662', far: '#4e4643', sky: '#3a3432', leaf: ['#4e6a4c', '#5b7552', '#435c46'], trunk: '#3b2f29', sun: '#ffd9a3', sunI: 1.35, amb: '#b5b9c6', ambG: '#8a7460', ambI: 0.95, night: 0.35, wood: ['#ae7044', '#9a6038'] },
   { ground: '#f1f5f8', ground2: '#dde8ef', canal: '#b9d9e6', far: '#f7fafc', sky: '#d6e8f1', leaf: ['#e6eff4', '#d3e2ea', '#f4f8fa'], trunk: '#6a5040', sun: '#fff4e4', sunI: 2.2, amb: '#e9f3fb', ambG: '#c5b7ab', ambI: 1.1, night: 0, wood: ['#c18a58', '#ae7645'] },
 ];
+
+/** A stop's colours, or a festival's version of them. */
+export const lookOf = (stop: number, extra?: string): Look => (extra && FESTS[extra] ? { ...LOOKS[stop], ...FESTS[extra].look } : LOOKS[stop]);
 
 const plain = () => painted('plain');
 let mat: THREE.Material | undefined;
@@ -33,7 +37,7 @@ export function flower(k: Kit, x: number, y: number, z: number, s: number, c: st
 export interface Backdrop { group: THREE.Group; glow: THREE.PointLight[]; boat?: THREE.Object3D; snow?: boolean; }
 /** What the player sees through the hatch at each stop. Local frame: y up, z toward the player, hatch sill at the origin. */
 export function backdrop(stop: number, extra?: string): Backdrop {
-  const L = LOOKS[stop], k = new Kit(), g = new THREE.Group(), out: Backdrop = { group: g, glow: [] };
+  const L = lookOf(stop, extra), k = new Kit(), g = new THREE.Group(), out: Backdrop = { group: g, glow: [] };
   const W = 60;
   k.add(box(W, 1, 6.4, 0.2), (p) => mix(L.ground, L.ground2, 0.5 + wob(p.x * 0.7, 0, p.z * 0.9) * 0.7), { at: [0, -1.55, -3.4] }, 0.95);
   k.add(new THREE.PlaneGeometry(W, 7, 1, 1).rotateX(-Math.PI / 2), L.canal, { at: [0, -1.5, -9.6] }, 0.12);
@@ -87,8 +91,7 @@ export function backdrop(stop: number, extra?: string): Backdrop {
       for (const s of [-1, 1]) k.add(ball(0.05), '#1a1512', { at: [5.4 + s * 0.14, 0.42, -5.02] }, 0.4);
       break;
   }
-  if (extra === 'pumpkin') for (let i = 0; i < 9; i++) { const x = -9 + i * 2.2; k.add(blob((p) => { const a = Math.atan2(p.z, p.x), r = 0.9 + 0.12 * Math.abs(Math.cos(a * 4)); p.set(p.x * 0.6 * r, p.y * 0.45, p.z * 0.6 * r); }, 32, 12), '#ee7a1d', { at: [x, -0.65, -4.4 - (i % 2)] }, 0.5); k.add(cyl(0.05, 0.08, 0.3, 6), '#5d7a30', { at: [x, -0.1, -4.4 - (i % 2)] }, 0.8); }
-  if (extra === 'regatta' || extra === 'lantern' || extra === 'blossom') for (let i = 0; i < 24; i++) { const x = -12 + i, y = 2.7 - Math.cos((x / 12) * Math.PI * 2) * 0.35; if (extra === 'lantern') k.add(ball(0.26, 0.32, 0.26), ['#ff7a4a', '#ffd062', '#8fd0ff'][i % 3], { at: [x, y, -5.6] }, 0.6, 0.9); else k.add(new THREE.ConeGeometry(0.36, 0.7, 3), extra === 'blossom' ? ['#f7b7cb', '#ffffff', '#f08eac'][i % 3] : ['#d8412f', '#ffffff', '#2a6fc4', '#f2c53d'][i % 4], { at: [x, y, -5.6], rot: [Math.PI, 0, 0], scale: [1, 1, 0.12] }, 0.9); }
+  if (extra) FESTS[extra]?.scene(k);
   const m = new THREE.Mesh(k.build(), plainMat()); m.receiveShadow = true; g.add(m);
   if (stop === 4) {
     const b = new Kit();
@@ -97,6 +100,17 @@ export function backdrop(stop: number, extra?: string): Backdrop {
     for (const x of [-1.8, -0.6, 0.6]) b.add(cyl(0.24, 0.24, 0.1, 18).rotateX(Math.PI / 2), '#ffe2a0', { at: [x, -0.1, 0.56] }, 0.4, 0.8);
     b.add(cyl(0.12, 0.12, 0.6, 10), '#16181c', { at: [-1.6, 0.7, 0] }, 0.6); b.add(ball(0.22), '#fff0be', { at: [3.2, -0.3, 0] }, 0.4, 1.2);
     const bm = new THREE.Mesh(b.build(), plainMat()); bm.position.set(-30, 0, -8.6); g.add(bm); out.boat = bm;
+  }
+  if (extra === 'regatta') {
+    // three little racers, neck and neck
+    const b = new Kit();
+    [['#d8412f', '#ffffff'], ['#2a6fc4', '#f2c53d'], ['#f2c53d', '#1f7a56']].forEach(([hull, sail], i) => {
+      const x = (i - 1) * 4.6 + (i % 2) * 0.8, z = (i - 1) * 0.9;
+      b.add(blob((p) => { p.set(p.x * 1.5, Math.min(p.y, 0.25) * 0.55 + Math.abs(p.x) ** 3 * 0.18, p.z * 0.45); }, 26, 14), hull, { at: [x, -1.05, z] }, 0.35);
+      b.add(cyl(0.05, 0.05, 2.1, 8), '#7b5230', { at: [x, 0, z] }, 0.7); b.add(new THREE.ConeGeometry(0.85, 1.6, 3), sail, { at: [x - 0.42, 0.25, z], scale: [0.95, 1, 0.12] }, 0.85); b.add(new THREE.ConeGeometry(0.2, 0.4, 3), hull, { at: [x + 0.16, 1.05, z], rot: [0, 0, -1.57], scale: [1, 1, 0.15] }, 0.8);
+      b.add(ball(0.24, 0.26, 0.24, 14, 10), ['#8a5a3a', '#79c94e', '#f4f7f8'][i], { at: [x + 0.62, -0.62, z] }, 0.95);
+    });
+    const bm = new THREE.Mesh(b.build(), plainMat()); bm.position.set(-30, 0, -8.8); g.add(bm); out.boat = bm;
   }
   void ring;
   return out;
@@ -120,9 +134,10 @@ export function hatch(c1: string, trim: string, sill: string, stripe: string, la
 }
 
 /** The worktop: long planks that run past the edges of any screen. */
-export function worktop(L: Look): THREE.Mesh {
+export function worktop(L: Look, extra?: string): THREE.Mesh {
   const k = new Kit();
   for (let i = 0; i < 17; i++) k.add(box(46, 0.3, 1.12, 0.05), mix(L.wood[0], L.wood[1], (Math.sin(i * 12.9) + 1) / 2).getStyle(), { at: [Math.sin(i * 7) * 2, -0.37, -4.2 + i * 1.15] }, 0.6);
   const m = new THREE.Mesh(k.build(), painted('wood')); m.receiveShadow = true;
+  if (extra && FESTS[extra]) { const t = new Kit(); FESTS[extra].table(t); const tm = new THREE.Mesh(t.build(), plainMat()); tm.castShadow = tm.receiveShadow = true; m.add(tm); }
   return m;
 }

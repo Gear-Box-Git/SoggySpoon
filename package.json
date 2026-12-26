@@ -11,7 +11,7 @@
     "levels": "node tools/make-levels.ts",
     "verify": "node tools/verify-levels.ts && node tools/same-everywhere.mjs",
     "audio": "python3 tools/audio/make_audio.py",
-    "icons": "node tools/make-icons.mjs",
+    "icons": "node tools/make-icons.mjs && node tools/make-outings.mjs",
     "android": "bash android/build.sh"
   },
   "devDependencies": {
