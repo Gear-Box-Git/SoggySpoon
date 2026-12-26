@@ -113,7 +113,17 @@ test('finishing pays for the whole boat, whatever is spent on extras', () => {
   }
   const p: Purse = { buttons: 0, done: {}, refits: 0, extras: [] }; for (let n = 1; n <= 120; n++) { p.buttons += 3; p.done[n] = 2; } assert.equal(p.buttons, 360);
 });
-test('each refit can be bought just as the next stop opens', () => { for (let s = 1; s <= 6; s++) assert.ok(s * 20 * 2 >= s * REFIT_PRICE); });
+test('each refit arrives by the end of its stop, and only the first can come early, even for the best and the thriftless', () => {
+  for (const pay of [2, 3]) for (const spend of [true, false]) {
+    const p: Purse = { buttons: 0, done: {}, refits: 0, extras: [] }, at: number[] = [];
+    for (let n = 1; n <= 120; n++) {
+      p.buttons += pay; p.done[n] = pay === 3 ? 2 : 1;
+      if (canRefit(p)) { p.buttons -= REFIT_PRICE; p.refits++; at.push(n); }
+      if (spend) for (const e of EXTRAS) if (canExtra(p, e.id) === 'yes') { p.buttons -= EXTRA_PRICE; p.extras.push(e.id); }
+    }
+    assert.deepEqual(at.slice(1), [40, 60, 80, 100, 120]); assert.ok(at[0] <= 20);
+  }
+});
 test('daily tubs are the same for everyone and never lost', () => {
   assert.deepEqual(dailyLevel('2027-02-14'), dailyLevel('2027-02-14')); assert.notDeepEqual(dailyLevel('2027-02-14').orders, dailyLevel('2027-02-21').orders); assert.equal(dayString(dayNumber('2028-02-29')), '2028-02-29');
 });

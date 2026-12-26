@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { canExtra, EXTRA_PRICE, EXTRAS, REFIT_PRICE, REFITS } from '../core/economy.ts';
+import { canExtra, canRefit, refitOpen, EXTRA_PRICE, EXTRAS, REFIT_PRICE, REFITS } from '../core/economy.ts';
 import { ING } from '../core/ingredients.ts';
 import { mainSpec, STOPS, TOTAL_LEVELS, type Mood } from '../core/levels.ts';
 import { RECIPES } from '../core/recipes.ts';
@@ -43,7 +43,7 @@ export class HomeScreen {
     this.purse.textContent = String(s.buttons);
     const line = c ? (/^\d+$/.test(c) ? `Carry on with level ${c}` : 'Carry on where you left off') : all ? 'Every tub is empty. Pick a favourite.' : `${STOPS[Math.floor((n - 1) / 20)].name}, level ${n}`;
     this.playB.replaceChildren(h('b', {}, svg('play'), 'Play'), h('small', {}, line, !all && !c ? drops(mainSpec(n, 1).mood) : ''));
-    this.navs.yard.classList.toggle('new', s.refits < 6 && s.buttons >= REFIT_PRICE); this.navs.out.classList.toggle('new', n > OPENS_AFTER && !s.daily[today()]);
+    this.navs.yard.classList.toggle('new', canRefit(s)); this.navs.out.classList.toggle('new', n > OPENS_AFTER && !s.daily[today()]);
   }
   close(): void { this.sheet?.remove(); this.sheet = null; this.el.classList.remove('covered'); this.fresh(); this.resize(innerWidth, innerHeight); }
   private panel(id: string, title: string, ...kids: (Node | string)[]): HTMLElement {
@@ -80,8 +80,8 @@ export class HomeScreen {
   private yard(): void {
     const s = this.app.save, n = s.refits, body: (Node | string)[] = [];
     if (n < REFITS.length) {
-      const r = REFITS[n], ok = s.buttons >= REFIT_PRICE;
-      body.push(h('div', { class: 'job' }, h('small', {}, `Next job, ${n + 1} of 6`), h('h3', {}, r.name), h('p', {}, r.looks), h('p', { class: 'gives' }, svg('star'), r.gives), h('div', { class: 'meter' }, h('i', { style: `width:${Math.min(100, (s.buttons / REFIT_PRICE) * 100)}%` }), h('span', {}, `${Math.min(s.buttons, REFIT_PRICE)} of ${REFIT_PRICE}`)), button([coin(), `${REFIT_PRICE}`, h('span', {}, ok ? 'Do the work' : `${REFIT_PRICE - s.buttons} more to go`)], 'big' + (ok ? '' : ' off'), () => ok && this.refit())));
+      const r = REFITS[n], ok = canRefit(s), shut = !refitOpen(s);
+      body.push(h('div', { class: 'job' }, h('small', {}, `Next job, ${n + 1} of 6`), h('h3', {}, r.name), h('p', {}, r.looks), h('p', { class: 'gives' }, svg('star'), r.gives), h('div', { class: 'meter' }, h('i', { style: `width:${Math.min(100, (s.buttons / REFIT_PRICE) * 100)}%` }), h('span', {}, `${Math.min(s.buttons, REFIT_PRICE)} of ${REFIT_PRICE}`)), button([shut ? '' : coin(), shut ? '' : `${REFIT_PRICE}`, h('span', {}, shut ? `Opens when ${STOPS[n].name} is done` : ok ? 'Do the work' : `${REFIT_PRICE - s.buttons} more to go`)], 'big' + (ok ? '' : ' off'), () => ok && this.refit())));
     } else body.push(h('div', { class: 'job' }, h('h3', {}, 'Fully restored'), h('p', {}, 'Every plank, lamp and petal. She has never looked better.'), button('See her again', 'big', () => { this.close(); this.finale(); })));
     if (n) body.push(h('ul', { class: 'did' }, ...REFITS.slice(0, n).map((r) => h('li', {}, svg('tick'), h('div', {}, h('b', {}, r.name), h('span', {}, r.gives))))));
     const kinds = [['hat', 'Hats for Dabs'], ['flag', 'Flags'], ['paint', 'Boat colours']] as const;
@@ -102,7 +102,7 @@ export class HomeScreen {
   }
   private wear(k: 'hat' | 'flag' | 'paint', id: string): void { const s = this.app.save; s.wear[k] = id; this.app.keep(); this.app.snd.fx('tap'); this.view.build(s.refits, s.wear); this.yard(); }
   private refit(): void {
-    const s = this.app.save; if (s.buttons < REFIT_PRICE || s.refits >= 6) return;
+    const s = this.app.save; if (!canRefit(s)) return;
     s.buttons -= REFIT_PRICE; s.refits++; this.app.keep(); this.close(); this.app.snd.fx('hammer'); this.app.buzz(40);
     setTimeout(() => { this.view.build(s.refits, s.wear); this.view.celebrate(); this.app.snd.fx(s.refits === 2 ? 'lamp' : 'recipe'); this.app.snd.band(Math.min(5, 1 + s.refits)); this.note(`${REFITS[s.refits - 1].name}: ${REFITS[s.refits - 1].gives}`, 4500); if (s.refits === 6) this.party = 3.4; }, 750);
   }

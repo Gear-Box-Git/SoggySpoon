@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Sound } from '../audio/audio.ts';
-import { reward, REFITS, REFIT_PRICE, type Mark } from '../core/economy.ts';
+import { canRefit, reward, REFITS, type Mark } from '../core/economy.ts';
 import type { Festival, FestivalTub, RushTub } from '../core/extras.ts';
 import { fingerprint, type Game, type Refits } from '../core/game.ts';
 import { INGREDIENTS } from '../core/ingredients.ts';
@@ -88,7 +88,7 @@ export class App {
   private won(n: number, g: Game, s: PlayScreen): void {
     const clean = !g.cleanLost, pay = reward(this.save.done[n], clean), was = this.save.done[n], stop = Math.floor((n - 1) / 20);
     this.save.done[n] = (clean || was === 2 ? 2 : 1) as Mark; this.save.buttons += pay; delete this.save.half[String(n)]; if (this.save.current?.key === String(n)) this.save.current = undefined; this.keep();
-    const refit = this.save.refits < REFITS.length && this.save.buttons >= REFIT_PRICE, last = n === TOTAL_LEVELS, left = this.next > TOTAL_LEVELS;
+    const refit = canRefit(this.save), last = n === TOTAL_LEVELS, left = this.next > TOTAL_LEVELS;
     this.snd.fx('win'); if (pay) setTimeout(() => this.snd.fx('button'), 700);
     s.show(
       h('div', { class: 'cheer' }, pic('face5')), h('h2', {}, n % 20 === 0 && !last ? 'Cast off!' : last ? 'The end of the canal' : 'Everyone’s fed'),

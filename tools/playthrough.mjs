@@ -49,7 +49,7 @@ const runStop = async (s) => {
     const key = await o.page.evaluate('app.cur.g?.level.id'); if (key !== String(n)) { bad.push(`expected level ${n}, got ${key}`); break; }
     const r = await o.page.evaluate('playLevel()'); log.push({ n, ...r, text: undefined });
     bank += r.clean ? 3 : 2; if (!r.won) { bad.push(`level ${n} not finished`); break; } if (r.bank !== bank) bad.push(`level ${n}: ${r.bank} buttons, expected ${bank}`);
-    if (bank >= 40 && refits < 6) { const got = await o.page.evaluate('yard()'); bank -= 40; refits++; if (got !== refits) bad.push(`refit after ${n}: ${got}`); if (n < 120) await o.page.evaluate("btn(/^Play/).click()"); }
+    if (bank >= 40 && refits < 6 && (!refits || n >= (refits + 1) * 20)) { const got = await o.page.evaluate('yard()'); bank -= 40; refits++; if (got !== refits) bad.push(`refit after ${n}: ${got}`); if (n < 120) await o.page.evaluate("btn(/^Play/).click()"); }
     else if (n < 120) await o.page.evaluate("btn(/^Level \\d+/).click()");
     if (n === a + 9) { await o.page.reload(); await o.page.waitForFunction('window.app&&app.cur'); await o.page.evaluate(inPage); const b2 = await o.page.evaluate('app.save.buttons'); if (b2 !== bank) bad.push('buttons lost on reload'); await o.page.evaluate("btn(/^Play/).click()"); }
   }

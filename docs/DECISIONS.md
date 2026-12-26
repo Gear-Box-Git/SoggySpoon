@@ -21,6 +21,7 @@
 - An old level played again while a new one waits half full keeps its own place.
 
 **Buttons and the boat**
+- The first refit is open from the start. Each later one waits until its stop is finished, so it arrives where the design places it and the boat is finished at the end of the canal, not at level 80.
 - An extra can be bought only if the rest of the boat stays affordable, so nobody can spend their way out of finishing it.
 - Daily, festival and Rush tubs pay no buttons. Nothing on the boat depends on them.
 - Daily tubs, festivals and Rush open after level 5. Each stop's Rush opens after its tenth level.

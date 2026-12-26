@@ -30,7 +30,9 @@ export interface Purse { buttons: number; done: Record<string, Mark>; refits: nu
 export function reward(before: Mark | undefined, clean: boolean): number {
   return (before ? 0 : PAY_FINISH) + (clean && before !== 2 ? PAY_CLEAN : 0);
 }
-export function canRefit(p: Purse): boolean { return p.refits < REFITS.length && p.buttons >= REFIT_PRICE; }
+/** The first job is open from the start. Each later one waits for its stop to be finished, so the last is the end of the canal. */
+export function refitOpen(p: Purse): boolean { return p.refits < 1 || (p.refits < REFITS.length && !!p.done[(p.refits + 1) * 20]); }
+export function canRefit(p: Purse): boolean { return refitOpen(p) && p.buttons >= REFIT_PRICE; }
 /** Buttons that can go on extras without ever leaving the boat unaffordable. */
 export function spare(p: Purse): number {
   const toEarn = (TOTAL_LEVELS - Object.keys(p.done).length) * PAY_FINISH;
