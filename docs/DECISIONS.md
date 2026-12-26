@@ -16,6 +16,7 @@
 - The plug keeps the water out for two orders, and clears the ice.
 - Boats rock the tub every 16 to 23 seconds in The Long Tunnel. Holes in the ice freeze over again in later Frost Fair tubs.
 
+- Harder levels borrow earlier tricks. In the second half of The Long Tunnel, levels 89, 91, 95, 98 and 100 go dark and need the lantern.
 - Food resting on top of the ice can be picked straight away.
 - An old level played again while a new one waits half full keeps its own place.
 
