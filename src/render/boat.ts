@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { EXTRAS } from '../core/economy.ts';
 import { ANIMALS, hat, mole, type Animal, type HatId } from './animals.ts';
-import { dishGeo } from './dishes.ts';
-import { foodGeo } from './food.ts';
+import { foodGeo, isFood } from './food.ts';
 import { Kit, ball, box, cyl, mix, ring, tube, turned } from './geo.ts';
 import { painted, waterU } from './materials.ts';
 import { Puffs } from './puffs.ts';
@@ -166,5 +165,8 @@ export class BoatScene {
     }
     this.puffs.update(dt);
   }
-  dispose(): void { this.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.MeshStandardMaterial).map) (m.material as THREE.MeshStandardMaterial).map!.dispose(); }); void dishGeo; }
+  dispose(): void {
+    this.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; (m.material as THREE.MeshStandardMaterial).map?.dispose(); if (!isFood(m.geometry)) m.geometry.dispose(); });
+    this.scene.traverse((o) => { if ((o as THREE.DirectionalLight).isDirectionalLight) (o as THREE.DirectionalLight).shadow.map?.dispose(); });
+  }
 }

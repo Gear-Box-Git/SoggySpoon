@@ -57,13 +57,15 @@ export class HomeScreen {
 
   private map(): void {
     const { save, next } = this.app;
-    const b = this.panel('map', 'The canal', h('p', { class: 'key' }, drops('Calm'), 'Calm', drops('Busy'), 'Busy', drops('Soggy'), 'Soggy'), ...STOPS.map((s, i) => {
+    this.panel('map', 'The canal', h('p', { class: 'key' }, drops('Calm'), 'Calm', drops('Busy'), 'Busy', drops('Soggy'), 'Soggy'), ...STOPS.map((s, i) => {
       const a = i * 20 + 1, shut = next < a, done = Array.from({ length: 20 }, (_, k) => save.done[a + k]).filter(Boolean).length;
       return h('section', { class: 'stop st' + i + (shut ? ' shut' : '') }, h('div', { class: 'sh' }, h('h3', {}, s.name), h('span', {}, shut ? svg('lock') : `${done} of 20`)), h('p', {}, shut ? `Opens after level ${a - 1}` : s.rule),
         h('div', { class: 'lv' }, ...Array.from({ length: 20 }, (_, k) => { const n = a + k, m = save.done[n], ok = this.app.open(n); const e = button([h('b', {}, String(n)), m === 2 ? svg('star') : m ? svg('tick') : drops(mainSpec(n, 1).mood)], 'l' + (m ? ' done' : '') + (n === next ? ' now' : '') + (ok ? '' : ' no'), () => { if (ok) { this.app.snd.fx('bell'); this.app.level(n); } }, `Level ${n}${m === 2 ? ', finished with the bonus' : m ? ', finished' : ok ? '' : ', locked'}`); if (!ok) e.disabled = true; return e; })));
     }));
-    b.querySelector('.now')?.scrollIntoView({ block: 'center' });
+    this.toCurrent();
   }
+  /** Bring the current level into view. Only works once the screen is on the page. */
+  toCurrent(): void { this.sheet?.querySelector('.now')?.scrollIntoView({ block: 'center' }); }
   private book(): void {
     const got = this.app.save.dishes;
     this.panel('book', 'Dabs’s cookbook', h('p', {}, `${got.length} of ${RECIPES.length} dishes. Serve one and it goes in the book.`), ...STOPS.map((s, i) => h('section', {}, h('h3', {}, s.name), h('div', { class: 'dishes' }, ...RECIPES.filter((r) => r.stop === i).map((r) => {

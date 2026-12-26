@@ -6,7 +6,7 @@ const L: Record<string, Step[]> = {
   '3': [{ text: 'Some food floats. Potatoes and carrots sink.', until: 'pick', times: 2 }, { text: 'You can only pick what isn’t covered', until: 'pick', times: 3 }],
   '4': [{ text: 'Drag the rim to tilt the tub', until: 'tilt', hand: 'rim' }, { text: 'Heavy food rolls down, floating food drifts up', until: 'pick', times: 2 }, { text: 'Tap the rim to set the tub level', until: 'pick', times: 3 }],
   '5': [{ text: 'Can’t find it? The ladle can', until: 'ladle', hand: 'ladle' }, { text: 'It’s ready again after a few orders', until: 'pick', times: 3 }],
-  '8': [{ text: 'Pull the plug to see everything on the bottom', until: 'pick', times: 6 }],
+  '8': [{ text: 'Pull the plug to see everything on the bottom', until: 'plug', hand: 'plug' }],
   '21': [{ text: 'Swipe the leaves aside', until: 'brush', times: 3, hand: 'swipe' }],
   '41': [{ text: 'Touch the dark water to move your lantern', until: 'light', hand: 'middle' }, { text: 'Then tap the food you can see', until: 'pick' }],
   '61': [{ text: 'Numbered orders go from left to right', until: 'serve' }],

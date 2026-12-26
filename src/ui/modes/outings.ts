@@ -90,7 +90,7 @@ export function outings(app: App, panel: Panel, tab: Tab = 'daily', keepMonth = 
   if (app.next <= OPENS_AFTER) { panel('out', 'Outings', h('div', { class: 'job' }, h('p', {}, `Daily tubs, festivals and Rush open after level ${OPENS_AFTER}. There’s no hurry, and nothing here ever closes.`))); return; }
   if (!keepMonth) month = '';
   const T = (id: Tab, icon: string, name: string) => { const b = button([svg(icon), name], 'tab' + (id === tab ? ' on' : ''), () => { app.snd.fx('tap'); outings(app, panel, id); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === tab)); return b; };
-  const half = Object.keys(s.half).reverse().find((k) => (tab === 'daily' ? k.startsWith('day ') : tab === 'fest' && !k.startsWith('day ')));
+  const half = Object.keys(s.half).reverse().find((k) => (tab === 'daily' ? k.startsWith('day ') : tab === 'fest' && FESTIVALS.some((f) => k.startsWith(f.id + ' '))));
   const b = panel('out', 'Outings', h('div', { class: 'tabs', role: 'tablist' }, T('daily', 'sun', 'Daily'), T('fest', 'flag', 'Festivals'), T('rush', 'clock', 'Rush')),
     half ? button([svg('wait'), h('span', {}, `Carry on with ${nameOf(half)}`)], 'big yel', () => { if (!resumeOuting(app, half)) { delete s.half[half]; outings(app, panel, tab); } }) : '',
     ...(tab === 'daily' ? daily(app, panel) : tab === 'fest' ? festivals(app) : rush(app)));
