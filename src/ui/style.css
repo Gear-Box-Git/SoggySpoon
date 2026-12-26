@@ -34,10 +34,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .want em{position:absolute;left:-3px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:#8a7a63;color:#fff;font:700 12px/18px Cabin;text-align:center}
 .want.turn{box-shadow:0 0 0 3px var(--yel)}.want.turn em{background:var(--red)}.want.later img{opacity:.55}
 .newdish{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:9px;font-size:11.5px;font-weight:700;padding:1px 8px;display:flex;gap:4px;align-items:center;white-space:nowrap;z-index:1}
-.next{position:absolute;display:none;align-items:center;gap:2px;right:calc(8px + var(--sr));top:calc(168px + var(--st));background:#fff8e6e6;border-radius:10px;padding:1px 5px 1px 8px;font-size:12.5px;font-weight:700}
-.next.on{display:flex}.next img{width:27px;height:27px}
+.next{position:absolute;display:none;align-items:center;gap:2px;left:50%;top:0;transform:translateX(-50%);transition:opacity .15s;background:#fff8e6e6;border-radius:10px;padding:1px 5px 1px 8px;font-size:12.5px;font-weight:700}
+.next.on{display:flex}.msg.on+.next{opacity:0}.next img{width:27px;height:27px}
 .mid{flex:1;min-height:0;margin:4px 2px 0}
-.foot{display:flex;flex-direction:column;align-items:center;gap:7px}
+.foot{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px}
 .msg{min-height:34px;max-width:96%;background:#2b2018ee;color:#fff8e6;border-radius:17px;padding:6px 16px;font-size:16px;text-align:center;opacity:0;transition:opacity .15s;text-wrap:balance}
 .msg.on{opacity:1}.msg.teach{background:var(--yel);color:var(--ink);font-weight:700}
 .helps{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%;max-width:560px}
@@ -52,16 +52,17 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .panel h2{font-size:25px;color:var(--green)}.fine{font-size:14px;color:#5d503d}
 .big{min-height:52px;border-radius:14px;background:var(--green);color:var(--cream);font-size:18px;font-weight:700;padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:9px}
 .big.yel{background:var(--yel);color:var(--ink)}.big.pale{background:var(--sand);color:var(--ink)}
-@media(min-width:600px) and (min-height:800px){.pill,.round{height:52px;font-size:19px}.round{width:52px}.pill .fancy{font-size:18px}.top,.cards{gap:12px}.card{padding:8px 10px 10px}.who{font-size:19px;height:36px}.who img{width:36px;height:36px}.want{max-width:104px}.help{height:98px}.help b{font-size:19px}.help small{font-size:15px}.help .ic{font-size:32px}.msg{font-size:20px;min-height:42px;border-radius:21px;padding:8px 20px}.next{top:calc(255px + var(--st));font-size:16px}.next img{width:38px;height:38px}}
+@media(min-width:600px) and (min-height:800px){.pill,.round{height:52px;font-size:19px}.round{width:52px}.pill .fancy{font-size:18px}.top,.cards{gap:12px}.card{padding:8px 10px 10px}.who{font-size:19px;height:36px}.who img{width:36px;height:36px}.want{max-width:104px}.help{height:98px}.newdish{font-size:16px}.help b{font-size:19px}.help small{font-size:15px}.help .ic{font-size:32px}.msg{font-size:20px;min-height:42px;border-radius:21px;padding:8px 20px}.next{font-size:16px}.next img{width:38px;height:38px}}
 /* landscape: orders down the left, helpers down the right, a big tub between */
 .wide.play{display:grid;grid-template:auto 1fr auto/clamp(190px,23vw,300px) 1fr clamp(96px,11vw,140px);gap:10px 14px}
 .wide .top{grid-area:1/1/2/4;pointer-events:none}.wide .top>*{pointer-events:auto}
 .wide .cards{grid-area:2/1/4/2;grid-template-columns:1fr;align-content:start;gap:14px}
 .wide .card{padding:8px 10px 12px}.wide .who{font-size:18px;height:32px}.wide .who img{width:32px;height:32px}.wide .want{max-width:84px}
 .wide .mid{grid-area:1/2/4/3;margin:0 0 48px}
-.wide .foot{display:contents}.wide .msg{grid-area:3/2/4/3;justify-self:center;align-self:end;z-index:1}
+.wide .foot{display:contents;position:static}.wide .msg{grid-area:3/2/4/3;justify-self:center;align-self:end;z-index:1}
 .wide .helps{grid-area:2/3/4/4;grid-template-columns:1fr;align-content:end}.wide .help{height:min(98px,17vh)}
-.wide .next{top:auto;bottom:calc(10px + var(--sb));left:calc(8px + var(--sl));right:auto}
+.wide .next{position:static;transform:none;grid-area:3/2/4/3;justify-self:center;align-self:end}
+@media(max-width:380px){.pill.title{padding:0 9px;gap:5px;white-space:nowrap}.pill.title .fancy{font-size:13px}.pill.title{font-size:14px}}
 
 /* home */
 .home{display:flex;flex-direction:column;align-items:center;gap:6px}

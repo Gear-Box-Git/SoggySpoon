@@ -140,7 +140,7 @@ export class Game {
     const tub = this.tub;
     const wy = tub.water, tt = (wy - o.y) / d.y, sx = o.x + d.x * tt, sz = o.z + d.z * tt;
     const inWater = Math.hypot(sx, sz) < 3.1;
-    if (this.level.rules.dark && inWater && Math.hypot(sx - this.light.x, sz - this.light.z) > this.lightR) { this.moveLight(sx, sz); return; }
+    if (this.level.rules.dark && inWater && Math.hypot(sx - this.light.x, sz - this.light.z) > this.lightR && !this.litAt(o, d)) { this.moveLight(sx, sz); return; }
     if (tub.ice.length && wy > 0.5 && inWater) {
       const c = tub.iceCellAt(sx, sz);
       if (c >= 0 && tub.ice[c].hp > 0) { this.crack(c); return; }
@@ -160,6 +160,8 @@ export class Game {
     if (this.level.rules.dark && !this.lit(i)) return false;
     return this.tub.visible(i) >= CLEAR;
   }
+  /** Is the finger on food the lantern already shows? Then it means the food, not the light. */
+  litAt(o: Vec3, d: Vec3): boolean { const i = this.tub.hit(o, d); return i >= 0 && this.lit(i); }
   lit(i: number): boolean {
     const [x, z] = this.tub.surfacePoint(this.tub.px[i], this.tub.py[i], this.tub.pz[i]);
     return Math.hypot(x - this.light.x, z - this.light.z) < this.lightR;
