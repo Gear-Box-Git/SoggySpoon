@@ -12,6 +12,7 @@ if (keys) new File(keys, 'key.properties').withInputStream { keyProps.load(it) }
 android {
     namespace 'com.soggyspoon.game'
     compileSdk 36
+    buildToolsVersion '36.0.0'
     defaultConfig {
         applicationId 'com.soggyspoon.game'
         minSdk 26
