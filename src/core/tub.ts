@@ -15,7 +15,7 @@ const MAXB = 4;
 /** Direction from the tub to the player's eye when the tub is level. */
 export const VIEW_PITCH = (60 * Math.PI) / 180;
 
-export interface Leaf { x: number; z: number; vx: number; vz: number; a: number; r: number; k: number; }
+export interface Leaf { x: number; z: number; vx: number; vz: number; a: number; r: number; k: number; gone?: boolean; }
 export interface IceCell { x: number; z: number; hp: number; }
 export interface Vec3 { x: number; y: number; z: number; }
 
@@ -273,7 +273,7 @@ export class Tub {
     if (!L.length) return;
     const k = Math.exp(-2.6 * dt);
     for (const l of L) {
-      l.vx -= this.curX * 1.5 * dt; l.vz -= this.curZ * 1.5 * dt;
+      if (l.gone && l.r > 0) l.r = Math.max(0, l.r - dt * 0.6);
       l.x += l.vx * dt; l.z += l.vz * dt; l.vx *= k; l.vz *= k;
       l.a += (l.vx - l.vz) * dt * 0.8;
       const d = Math.hypot(l.x, l.z), m = 2.78;
@@ -284,6 +284,8 @@ export class Tub {
       if (d2 < R * R && d2 > 1e-8) { const d = Math.sqrt(d2), c = ((R - d) / d) * 0.5 * Math.min(1, dt * 8); a.x += dx * c; a.z += dz * c; b.x -= dx * c; b.z -= dz * c; }
     }
   }
+  /** Fewer leaves as the tub empties, so the last few things are never buried. */
+  thin(keep: number): void { const L = this.leaves.filter((l) => !l.gone); for (let i = keep; i < L.length; i++) L[i].gone = true; }
   /** Brush the water at a point with a finger moving at (vx, vz). Returns true if a leaf moved. */
   brush(x: number, z: number, vx: number, vz: number): boolean {
     let hit = false;
@@ -298,7 +300,10 @@ export class Tub {
     let hit = false;
     for (const l of this.leaves) {
       const dx = l.x - x, dz = l.z - z, d = Math.hypot(dx, dz);
-      if (d < 0.9) { const k = 3.4 / Math.max(d, 0.2); l.vx += dx * k; l.vz += dz * k; hit = true; }
+      if (d < 0.9) {
+        // by the rim there is nowhere to go outward, so leaves there slide back toward the middle
+        const k = 3.4 / Math.max(d, 0.2), e = Math.max(0, Math.hypot(x, z) - 1.7) * 3.2; l.vx += dx * k - x * e; l.vz += dz * k - z * e; hit = true;
+      }
     }
     return hit;
   }

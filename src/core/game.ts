@@ -202,6 +202,7 @@ export class Game {
       for (const k of slots) this.board[k] = -1;
       if (this.ladleWait > 0 && --this.ladleWait === 0) this.events.push({ t: 'ladleReady' });
       if (this.drained > 0 && --this.drained === 0) { this.tub.waterTarget = TUB.waterY; this.events.push({ t: 'refill' }); }
+      if (this.level.rules.leaves) this.tub.thin(this.leafShare());
       if (this.level.rules.refreeze) this.refreeze();
       this.seat(s);
       this.hist.push(this.snap());
@@ -209,6 +210,7 @@ export class Game {
     if (this.served === this.total) { this.won = true; this.events.push({ t: 'win' }); return; }
     if (this.free === 0) { this.full = true; this.events.push({ t: 'full' }); }
   }
+  private leafShare(): number { return Math.ceil((this.level.rules.leaves ?? 0) * Math.min(1, 0.15 + 1.1 * (1 - this.served / this.total))); }
   private refreeze(): void {
     const open = this.tub.ice.map((c, i) => [c, i] as const).filter(([c]) => c.hp === 0 && !(this.refits.stove && Math.hypot(c.x - 0.5, c.z - 0.9) < 1.15));
     if (open.length < 4) return;
@@ -312,6 +314,7 @@ export class Game {
   private load(s: Saved): void {
     this.hist = s.hist;
     this.restore(s);
+    if (this.level.rules.leaves) this.tub.thin(this.leafShare());
     const t = this.tub;
     for (let i = 0; i < t.n; i++) {
       const o = i * 7, p = s.pos;
