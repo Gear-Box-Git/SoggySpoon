@@ -62,7 +62,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .wide .foot{display:contents;position:static}.wide .msg{grid-area:3/2/4/3;justify-self:center;align-self:end;z-index:1}
 .wide .helps{grid-area:2/3/4/4;grid-template-columns:1fr;align-content:end}.wide .help{height:min(98px,17vh)}
 .wide .next{position:static;transform:none;grid-area:3/2/4/3;justify-self:center;align-self:end}
-@media(max-width:380px){.pill.title{padding:0 9px;gap:5px;white-space:nowrap}.pill.title .fancy{font-size:13px}.pill.title{font-size:14px}}
+@media(max-width:380px){.pill.title{padding:0 8px;gap:4px;white-space:nowrap;font-size:13px}.pill.title .fancy{font-size:12px}.top .pill.left{padding:0 9px}}
 
 /* home */
 .home{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -134,4 +134,4 @@ h3{font-size:19px;line-height:1.2}h4{font-size:15.5px;margin:4px 0 -4px}.sp{marg
 .clock b{min-width:2.3em;text-align:center;font-variant-numeric:tabular-nums}.clock.low b{animation:beat 1s infinite}@keyframes beat{50%{opacity:.6}}.clock.off{opacity:.55}.clock.off b{text-decoration:line-through}
 .veil.blind{background:#12382cf5}
 
-@media(max-width:340px){.pill.title .fancy{font-size:11px}.pill.title{font-size:12.5px;padding:0 7px}.top .pill.left{padding:0 7px;font-size:13px}}
+@media(max-width:340px){.pill.title .fancy{font-size:10px}.pill.title{font-size:12px;padding:0 6px;gap:3px}.top .pill.left{padding:0 7px;font-size:13px}}
