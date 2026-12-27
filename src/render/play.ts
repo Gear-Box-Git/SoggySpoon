@@ -21,6 +21,12 @@ const ease = (t: number) => 1 - (1 - t) ** 3;
 const TILT = 0.2;
 const LEAN = -0.62;
 
+/** The outside of the tub, from its foot up: distance from the middle, then height. */
+const TUB_OUT: [number, number][] = [[2.2, -0.2], [2.5, -0.2]];
+for (let i = 1; i <= 12; i++) { const y = -0.2 + 2.3 * (i / 12); TUB_OUT.push([Math.sqrt(3.42 ** 2 - (2.3 - y) ** 2) * 0.985, y]); }
+const TUB_BACK = 2.4;
+/** How far to raise a tub leaning by this angle so its lowest edge rests on the table instead of sinking into it. */
+export const tubLift = (angle: number): number => Math.max(...TUB_OUT.map(([r, y]) => r * Math.sin(angle) - y * Math.cos(angle))) - 0.2;
 export class PlayScene {
   scene = new THREE.Scene();
   cam = new THREE.PerspectiveCamera(24, 1, 1, 120);
@@ -71,9 +77,7 @@ export class PlayScene {
     const t = new Kit(), prof: [number, number][] = [[0, 0]];
     for (let i = 0; i <= 14; i++) { const y = (TUB.rimY + 0.04) * (i / 14); prof.push([Math.sqrt(TUB.R ** 2 - (TUB.cy - y) ** 2) + (i ? 0.02 : 0), y - 0.01]); }
     t.add(new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 72), '#f3f1e6', {}, 0.3);
-    const out: [number, number][] = [[2.2, -0.2], [2.5, -0.2]];
-    for (let i = 1; i <= 12; i++) { const y = -0.2 + 2.3 * (i / 12); out.push([Math.sqrt(3.42 ** 2 - (2.3 - y) ** 2) * 0.985, y]); }
-    t.add(new THREE.LatheGeometry(out.map(([a, b]) => new THREE.Vector2(a, b)), 72), '#f7f4ea', {}, 0.14);
+    t.add(new THREE.LatheGeometry(TUB_OUT.map(([a, b]) => new THREE.Vector2(a, b)), 72), '#f7f4ea', {}, 0.14);
     const rim = look.tubRim ?? '#1f63c6';
     t.add(ring(3.3, 0.15, 80, 14).rotateX(Math.PI / 2), rim, { at: [0, 2.06, 0] }, 0.13);
     t.add(ring(3.345, 0.03, 72, 8).rotateX(Math.PI / 2), rim, { at: [0, 1.66, 0] }, 0.13);
@@ -234,7 +238,8 @@ export class PlayScene {
     this.time += dt; waterU.uTime.value = this.time;
     const t = this.g.tub, G = this.tubG;
     G.rotation.set(t.curZ * TILT, 0, -t.curX * TILT);
-    G.position.y = Math.hypot(t.curX, t.curZ) * 0.22;
+    G.position.y = tubLift(Math.acos(Math.min(1, Math.cos(G.rotation.x) * Math.cos(G.rotation.z))));
+    G.position.z = Math.max(0, -Math.sin(G.rotation.x)) * TUB_BACK;   // leaning back, it slides forward to stay clear of the hatch
     G.updateMatrixWorld();
     const inv = G.quaternion.clone().invert(), e = this.eyeW.clone().applyQuaternion(inv); t.eye = { x: e.x, y: e.y, z: e.z };
     // water
@@ -243,7 +248,7 @@ export class PlayScene {
     this.water.rotation.set(-Math.atan(t.curZ * slope), 0, Math.atan(t.curX * slope));
     const n = new THREE.Vector3(-t.curX * slope, 1, -t.curZ * slope).normalize().applyQuaternion(G.quaternion), o = new THREE.Vector3(0, w, 0).applyMatrix4(G.matrixWorld);
     waterU.uWater.value.set(n.x, n.y, n.z, t.water > 0.03 ? n.dot(o) : -99);
-    waterU.uTubPos.value.set(0, G.position.y, 0, 3.25);
+    waterU.uTubPos.value.set(0, G.position.y, G.position.z, 3.25);
     if (this.g.level.rules.dark) { const l = new THREE.Vector3(this.g.light.x, 1, this.g.light.z).applyMatrix4(G.matrixWorld), u = waterU.uLight.value, s = Math.min(1, dt * 14); if (u.w < 0.5) u.set(l.x, l.z, this.g.lightR, 1); u.x += (l.x - u.x) * s; u.y += (l.z - u.y) * s; u.z = this.g.lightR; }
     else waterU.uLight.value.w = 0;
     // food
