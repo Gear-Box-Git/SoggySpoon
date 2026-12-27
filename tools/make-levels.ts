@@ -28,10 +28,10 @@ function searches(l: Level): number {
     dir += 2.1; g.tub.setTilt(Math.cos(dir), Math.sin(dir)); run(60);
     if (dry % 5 === 4 && g.free > 2) for (let i = 0; i < g.tub.n; i++) if (g.reachable(i) && g.heldBy(g.tub.types[i]) < 0) { g.pick(i); break; }
   }
-  return found;
+  return g.won ? found : Infinity;
 }
 
-const TRIES = 9, FULLS = { Calm: 0.3, Busy: 1.6, Soggy: 3.2 }, HIDDEN = { Calm: 1, Busy: 3, Soggy: 5 };
+const TRIES = 9, FULLS = { Calm: 0.8, Busy: 2.4, Soggy: 4 }, HIDDEN = { Calm: 2, Busy: 5, Soggy: 7 };
 const pick = (n: number) => {
   let best = { seed: 0, miss: Infinity, hard: 0, hid: -1 };
   for (let t = 0; t < TRIES; t++) {

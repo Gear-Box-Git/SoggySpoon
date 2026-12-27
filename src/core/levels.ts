@@ -51,6 +51,10 @@ export interface Spec {
   /** Share of orders that ask for two things rather than three. */
   twos?: number;
   sinkShare?: number;
+  /** How far down the queue to look for a customer who wants different food from those already waiting. Nothing in common means a careless board fills up. */
+  apart?: number;
+  /** Chance that an order asks for the same thing twice. Repeats are easier to serve. */
+  twice?: number;
   /** 0 to 1: how strongly the first customers ask for food that lies under the rest. */
   deep?: number;
 }
@@ -93,7 +97,7 @@ export function generate(s: Spec): Level {
       // (the noise is drawn before sorting: engines compare in different orders, and a level must be the same everywhere)
       const c = kinds.map((k) => ({ k, v: (count[k] ?? 0) + (r.next() - 0.5) * 3 })).sort((a, b) => a.v - b.v).map((x) => x.k);
       const p = c[0];
-      if (items.length && r.next() < 0.28) items.push(items[0]); else items.push(p);
+      if (items.length && r.next() < (s.twice ?? 0.28)) items.push(items[0]); else items.push(p);
       count[items[items.length - 1]] = (count[items[items.length - 1]] ?? 0) + 1;
     }
     put({ items: r.shuffle(items) });
@@ -108,6 +112,12 @@ export function generate(s: Spec): Level {
     const sunk = (o: Order) => o.items.filter((i) => !ING[i].floats).length / o.items.length;
     const place = new Map(orders.map((o, i) => [o, i / orders.length - sunk(o) * s.deep! * 1.5]));
     orders.sort((a, b) => place.get(a)! - place.get(b)!);
+  }
+  if (s.apart) for (let i = 1; i < orders.length; i++) {
+    const near = [...orders.slice(Math.max(0, i - 2), i)].flatMap((o) => o.items), shared = (o: Order) => o.items.filter((x) => near.includes(x)).length;
+    let best = i;
+    for (let j = i + 1; j < Math.min(orders.length, i + s.apart); j++) if (shared(orders[j]) < shared(orders[best])) best = j;
+    orders.splice(i, 0, ...orders.splice(best, 1));
   }
   if (first) orders.splice(Math.min(orders.length, 1 + r.int(3)), 0, first);
   // Two customers at the hatch never ask for exactly the same thing if it can be helped.
@@ -124,29 +134,30 @@ export function generate(s: Spec): Level {
 }
 
 const DISH_AT = (stop: number, k: number) => RECIPES.find((r) => r.stop === stop && r.from === k)?.id;
-const MOODS = 'CCCCCBCBSCBCBSBCBSBS';   // the shape of tension across each stop
+const MOODS = 'CCCCBCBSBCBSBBSCBSBS';   // the shape of tension across each stop
 /** The plan for a main level, before a seed has been chosen for it. */
 export function mainSpec(n: number, seed: number): Spec {
   const stop = Math.floor((n - 1) / 20), k = ((n - 1) % 20) + 1;
   const m = MOODS[k - 1], mood: Mood = m === 'C' ? 'Calm' : m === 'B' ? 'Busy' : 'Soggy';
   const lift = mood === 'Calm' ? 0 : mood === 'Busy' ? 1 : 2;
   let pool = ingredientsFor(stop, k);
-  let count = Math.round(27 + k * 0.6 + stop * 1.9 + lift * 5);
-  let kinds = Math.min(pool.length, Math.round(5 + k * 0.13 + stop * 0.35 + lift * 1.1));
+  let count = Math.round(36 + k * 0.6 + stop * 1.4 + lift * 5);
+  let kinds = Math.min(pool.length, Math.round(6.5 + k * 0.15 + stop * 0.4 + lift * 1.1));
+  if (stop === 5) kinds--;   // breaking the ice already slows the search
   let sinkShare = 0.5, deep = 0;
   const must: IngredientId[] = [];
   if (stop > 0) INGREDIENTS.filter((g) => g.stop === stop).forEach((g, i) => { if (NEW_AT[i] === k) must.push(g.id); });
   else if (n <= 5) {
-    count = [25, 25, 26, 28, 30][n - 1];
+    count = [25, 29, 33, 37, 42][n - 1];
     pool = ([['tomato', 'apple', 'mushroom', 'carrot'], ['tomato', 'apple', 'carrot', 'egg', 'mushroom'], ['lemon', 'tomato', 'potato', 'carrot', 'apple'],
       ['egg', 'mushroom', 'beetroot', 'lemon', 'potato'], ['peas', 'tomato', 'potato', 'beetroot', 'egg', 'apple']] as IngredientId[][])[n - 1];
     kinds = pool.length;
   }
   // Some tunnel levels go dark. The lantern makes those hard enough, so they keep to fewer kinds and simple orders.
-  const unlit = stop === 4 && (mood === 'Soggy' ? k !== 14 : mood === 'Busy' && (k === 11 || k === 15));
+  const unlit = stop === 4 && (k === 11 || k === 15 || k === 18 || k === 20);
   if (unlit) kinds -= lift;
   // More kinds means fewer of each, so what a customer wants is less often in plain sight.
-  if (n > 5 && lift && stop !== 2 && stop !== 5 && !unlit) { deep = lift * 0.6; count += lift * 3; sinkShare = 0.4; kinds = Math.min(pool.length, kinds + (stop > 2 ? lift + 2 : stop ? lift : 0)); }
+  if (n > 5 && stop !== 2 && stop !== 5 && !unlit) { deep = 0.5 + lift * 0.4; count += 1 + lift * 3; sinkShare = 0.4; kinds = Math.min(pool.length, kinds + (stop > 2 ? lift + 2 : lift + 1)); }
   count = Math.min(60, Math.max(25, count));
   const rules: Rules = {};
   const inStop = stop;
@@ -166,7 +177,7 @@ export function mainSpec(n: number, seed: number): Spec {
     if (inStop === 4) { if (unlit) rules.dark = true; else rules.leaves = 14; }
   }
   const dishes = RECIPES.filter((r) => r.stop < stop || (r.stop === stop && r.from <= k)).map((r) => r.id);
-  return { id: String(n), seed, count, kinds, mood, rules, pool, must, dish: DISH_AT(stop, k), dishes, sinkShare, deep, twos: mood === 'Calm' ? 0.5 : mood === 'Busy' ? 0.35 : 0.2 };
+  return { id: String(n), seed, count, kinds, mood, rules, pool, must, dish: DISH_AT(stop, k), dishes, sinkShare, deep, apart: n < 4 || unlit || stop === 5 ? 0 : 4 + lift * 4, twos: n < 3 || stop === 5 ? (mood === 'Calm' ? 0.5 : 0.35) : mood === 'Calm' ? 0.3 : mood === 'Busy' ? 0.15 : 0.05, twice: n < 3 || stop === 5 ? 0.28 : 0.05 };
 }
 
 const made = new Map<number, Level>();

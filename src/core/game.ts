@@ -6,7 +6,7 @@ import { Tub, TUB, type Vec3 } from './tub.ts';
 export const REGULARS = ['Mrs Stilt', 'Bram', 'Teasel', 'Burdock', 'Dawdle'] as const;
 export const BOARD = 6;
 /** How much of an item must show before it can be picked. */
-export const CLEAR = 0.4;
+export const CLEAR = 0.5;
 
 export interface Refits { ladle?: boolean; lantern?: boolean; bell?: boolean; fenders?: boolean; stove?: boolean; saucer?: boolean; }
 export interface Seat { who: number; order: Order; }
