@@ -12,9 +12,16 @@ export interface Wear { hat: string; flag: string; paint: string; }
 export function cabinColour(refits: number, paint: string): string { const e = EXTRAS.find((x) => x.id === paint); return e?.a ?? (refits > 0 ? '#1f7a56' : '#8b9c90'); }
 
 /** Paints a small picture for the sign or flag. */
-function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+/**
+ * A painted picture as plain bytes. On an Android emulator the whole picture stayed blank when the game opened on a painted
+ * boat, whose sign was then handed to WebGL as a canvas. Plain bytes take the same simple route on every device.
+ */
+function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.DataTexture {
+  const e = document.createElement('canvas'); e.width = w; e.height = h; const c = e.getContext('2d', { willReadFrequently: true })!; draw(c);
+  const from = c.getImageData(0, 0, w, h).data, to = new Uint8Array(from.length), row = w * 4;
+  for (let y = 0; y < h; y++) to.set(from.subarray(y * row, (y + 1) * row), (h - 1 - y) * row);   // WebGL counts rows from the bottom
+  const t = new THREE.DataTexture(to, w, h); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 export function drawFlag(c: CanvasRenderingContext2D, id: string, w: number, h: number): void {
   const e = EXTRAS.find((x) => x.id === id); if (!e) return;
