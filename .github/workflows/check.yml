@@ -8,7 +8,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # actions/checkout cannot read a sha256 repository, plain git can
-      - run: git clone -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" . && git fetch -q origin "$GITHUB_REF" && git checkout -q FETCH_HEAD
+      # the token lets it read the repository while it is private
+      - run: |
+          git config --global http.extraheader "Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git clone -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" . && git fetch -q origin "$GITHUB_REF" && git checkout -q FETCH_HEAD
+          git config --global --unset http.extraheader
+        env: { TOKEN: "${{ github.token }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
