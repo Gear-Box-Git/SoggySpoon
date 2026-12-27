@@ -22,6 +22,14 @@ npm run android
 
 The APK lands in `android/build/`. The script stops if the finished app asks for any network permission. Without `SOGGY_KEYS` it signs with the computer's own debug key. The real key is never in this repo: lose it and updates can't install over the old app.
 
+### On GitHub
+
+The `apk` workflow does the same build for every pull request and every push to main. The APK is under Artifacts on the run's page for 30 days, where anyone signed in to GitHub can download it.
+
+- On main it is signed with the real key, read from two repository secrets: `SOGGY_KEY_FILE` (the `.p12` file as base64) and `SOGGY_KEY_PASSWORD`. The run fails if the certificate isn't the one earlier copies carry.
+- Without the secrets, and on pull requests, the file name ends in `-test-key` and it won't install over a real copy.
+- To prepare a release, choose Run workflow on main and tick the draft release box. The draft is hidden from the public until someone opens it and presses Publish.
+
 `node tools/make-app-icon.mjs` redraws the icon and splash from the game's own model of Dabs.
 
 ## Decisions

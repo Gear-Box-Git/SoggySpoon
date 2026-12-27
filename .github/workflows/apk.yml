@@ -1,0 +1,78 @@
+name: apk
+# Builds the Android app. Every run leaves an APK under "Artifacts" on its page.
+# On main it is signed with the real key, once the two SOGGY_ secrets are set. Pull requests never see the key.
+# Ticking "draft_release" also puts the APK on a draft release, which stays hidden until someone presses Publish on it.
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      draft_release: { type: boolean, default: false, description: 'Also make a draft release (hidden until you publish it)' }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs: { signed: '${{ steps.apk.outputs.signed }}', name: '${{ steps.apk.outputs.name }}' }
+    steps:
+      # actions/checkout cannot read a sha256 repository, plain git can
+      - env: { TOKEN: '${{ github.token }}' }
+        run: |
+          auth="http.$GITHUB_SERVER_URL/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "$auth" clone -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git -c "$auth" fetch -q origin "$GITHUB_SHA" || git -c "$auth" fetch -q origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      # Gradle 8.14 can't run on the runner's own Java, which is too new for it
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - id: apk
+        env:
+          KEY_FILE: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.SOGGY_KEY_FILE || '' }}
+          KEY_PASSWORD: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.SOGGY_KEY_PASSWORD || '' }}
+          # The certificate every released copy carries. It is public: anyone can read it from the APK.
+          CERTIFICATE: 687988dbd2e2634ee275784709e4cc15dfb13f6af073f77e284abbd9dcd7665c
+        run: |
+          signed=false
+          if [ -n "$KEY_FILE" ] && [ -n "$KEY_PASSWORD" ]; then
+            signed=true
+            export SOGGY_KEYS="$RUNNER_TEMP/keys"
+            trap 'rm -rf "$SOGGY_KEYS"' EXIT
+            (umask 077; mkdir "$SOGGY_KEYS"
+             base64 -di <<<"$KEY_FILE" > "$SOGGY_KEYS/soggy-spoon.p12"
+             printf '%s\n' storeFile=soggy-spoon.p12 keyAlias=soggyspoon "storePassword=$KEY_PASSWORD" "keyPassword=$KEY_PASSWORD" > "$SOGGY_KEYS/key.properties")
+          fi
+          unset KEY_FILE KEY_PASSWORD
+          npm run android
+          (cd android && ./gradlew --stop) >/dev/null
+          apk="$(ls android/build/soggy-spoon-*.apk)"
+          name="$(basename "$apk" .apk)"
+          if $signed; then
+            tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+            "$tools/apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $CERTIFICATE" || { echo "::error::Signed with the wrong key, so it would not install over earlier copies."; exit 1; }
+          else
+            name="$name-test-key"
+            mv "$apk" "android/build/$name.apk"
+            echo "::notice::Signed with a throwaway key. It will not install over a real copy."
+          fi
+          (cd android/build && sha256sum "$name.apk") | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "signed=$signed" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ steps.apk.outputs.name }}', path: 'android/build/*.apk', if-no-files-found: error, retention-days: 30 }
+  draft:
+    needs: build
+    if: inputs.draft_release
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - if: needs.build.outputs.signed != 'true'
+        run: echo "::error::A release needs the real key. Run this from main with the SOGGY_ secrets set."; exit 1
+      - uses: actions/download-artifact@v4
+        with: { name: '${{ needs.build.outputs.name }}' }
+      - env: { GH_TOKEN: '${{ github.token }}', NAME: '${{ needs.build.outputs.name }}' }
+        run: |
+          version="${NAME#soggy-spoon-}"
+          gh release create "v$version" "$NAME.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "The Soggy Spoon $version" \
+            --notes "For Android 8 and later. Download the APK, open it and allow the install. It installs over an earlier copy and keeps your progress."
