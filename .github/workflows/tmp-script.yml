@@ -1,0 +1,45 @@
+name: tmp-script
+on: { push: { branches: [tmp/secrets-script-test] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: windows-latest
+    defaults: { run: { shell: cmd } }
+    env: { TOKEN: '${{ github.token }}' }
+    steps:
+      - shell: bash
+        run: |
+          auth="http.$GITHUB_SERVER_URL/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c core.autocrlf=false -c "$auth" clone -q -b tmp/secrets-script-test "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          mkdir -p "/c/t/with space (1)" /c/t/empty /c/t/stub
+          cp .tmp-test/x.bat "/c/t/with space (1)/add-secrets.bat"; cp .tmp-test/x.bat /c/t/empty/
+          head -c 3426 /dev/urandom | base64 -w0 | head -c 4568 > "/c/t/with space (1)/SOGGY_KEY_FILE.txt"; printf 'dummypassworddummypassword1234' > "/c/t/with space (1)/SOGGY_KEY_PASSWORD.txt"
+          sha256sum "/c/t/with space (1)/"*.txt
+          printf '@echo off\r\nif "%%1"=="auth" exit /b 0\r\necho ARGS %%*\r\n"C:\\Program Files\\Git\\usr\\bin\\sha256sum.exe"\r\n' > /c/t/stub/gh.cmd
+      - name: files missing
+        run: |
+          call C:\t\empty\x.bat < nul
+          echo RC %errorlevel%
+          exit /b 0
+      - name: gh present, stub
+        run: |
+          set "PATH=C:\t\stub;%PATH%"
+          call "C:\t\with space (1)\add-secrets.bat" < nul
+          echo RC %errorlevel%
+          exit /b 0
+      - name: no gh, real download, token without rights to secrets
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set "PATH=C:\Windows\System32;C:\Windows"
+          call "C:\t\with space (1)\add-secrets.bat" < nul
+          echo RC %errorlevel%
+          dir /b %TEMP% | find "soggy-secrets"
+          exit /b 0
+      - name: no gh, signed out, sign-in cannot finish
+        timeout-minutes: 1
+        continue-on-error: true
+        run: |
+          set "PATH=C:\Windows\System32;C:\Windows"
+          call "C:\t\with space (1)\add-secrets.bat" < nul
+          echo RC %errorlevel%
+          exit /b 0
