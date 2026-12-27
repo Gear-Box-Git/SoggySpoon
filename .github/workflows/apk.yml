@@ -11,7 +11,7 @@ on:
 permissions: { contents: read }
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # comes with Java 17 and the Android SDK
     outputs: { signed: '${{ steps.apk.outputs.signed }}', name: '${{ steps.apk.outputs.name }}' }
     steps:
       # actions/checkout cannot read a sha256 repository, plain git can
@@ -23,8 +23,6 @@ jobs:
           git checkout -q FETCH_HEAD
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - id: apk
         env:
